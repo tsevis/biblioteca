@@ -30,7 +30,7 @@ final class ConversionQueue {
     private var clearCount = 0
     var isScanning: Bool { activeScans > 0 }
 
-    /// Batch only: narrows the list, and Convert then takes only the books it shows.
+    /// Narrows the list, and Convert then takes only the books it finds.
     var searchText = ""
 
     var targetFormat: BookFormat {
@@ -135,15 +135,19 @@ final class ConversionQueue {
         return converter.routeDescription(from: format, to: targetFormat)
     }
 
-    /// The books on screen: all of them, or in the Batch tab those matching the search.
-    var visibleJobs: [ConversionJob] {
-        mode == .batch ? BookSearch.filter(jobs, query: searchText) : jobs
-    }
-
-    var isSearching: Bool { mode == .batch && visibleJobs.count != jobs.count }
+    /// The books that match the search, or all of them.
+    var visibleJobs: [ConversionJob] { BookSearch.filter(jobs, query: searchText) }
 
     /// How many books the next Convert would take on.
     var pendingVisibleCount: Int { visibleJobs.filter(\.isPending).count }
+
+    /// Those of them that will change: not already in the chosen format, and with a converter.
+    var convertibleVisibleCount: Int {
+        let formats = Dictionary(grouping: visibleJobs.filter(\.isPending), by: \.format)
+        return formats.values.reduce(0) { sum, jobs in
+            sum + (jobs.first.flatMap(routeDescription) == nil ? 0 : jobs.count)
+        }
+    }
 
     var canStart: Bool {
         guard !isRunning, pendingVisibleCount > 0 else { return false }
@@ -151,6 +155,9 @@ final class ConversionQueue {
     }
 
     var doneCount: Int { jobs.filter(\.isDone).count }
+
+    /// The book being converted now.
+    var activeJob: ConversionJob? { jobs.first(where: \.isActive) }
 
     /// Books of the running Convert that are done.
     var runDoneCount: Int { jobs.filter { runIDs.contains($0.id) && $0.isDone }.count }
@@ -223,12 +230,12 @@ final class ConversionQueue {
         // A scan made searchable stays in its own format, so OCR allows PDF → PDF and DjVu → DjVu.
         let recognizes = converter.ocr != nil && OCRRoute.recognizes(target)
         guard job.format != target || recognizes else {
-            update(id, .skipped("Already \(target.displayName)"))
+            update(id, .skipped(String(localized: "Already \(target.displayName)")))
             return
         }
         let directory = directory(for: job)
         if mode == .batch, skipExisting, isAlreadyConverted(job, to: target, in: directory) {
-            update(id, .skipped("Already converted"))
+            update(id, .skipped(String(localized: "Already converted")))
             return
         }
 
@@ -243,7 +250,7 @@ final class ConversionQueue {
         } catch is CancellationError {
             update(id, .cancelled)
         } catch ConversionError.alreadySearchable {
-            update(id, .skipped("Already searchable"))
+            update(id, .skipped(String(localized: "Already searchable")))
         } catch {
             Self.log.error("Converting \(job.source.path, privacy: .public) failed: \(error, privacy: .public)")
             update(id, Task.isCancelled ? .cancelled : .failed(error.localizedDescription))

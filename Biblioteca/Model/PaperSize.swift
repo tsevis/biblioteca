@@ -10,7 +10,7 @@ enum PaperSize: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .a4: "A4"
         case .a5: "A5"
-        case .letter: "US Letter"
+        case .letter: String(localized: "US Letter")
         }
     }
 

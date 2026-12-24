@@ -9,9 +9,9 @@ enum MetadataError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case let .unreadableCover(name): "Could not read the cover image \(name)."
-        case let .unreadablePDF(name): "Could not open \(name) to write its title and author."
-        case let .saveFailed(name): "Could not save the title, author or cover into \(name)."
+        case let .unreadableCover(name): String(localized: "Could not read the cover image \(name).")
+        case let .unreadablePDF(name): String(localized: "Could not open \(name) to write its title and author.")
+        case let .saveFailed(name): String(localized: "Could not save the title, author or cover into \(name).")
         }
     }
 }

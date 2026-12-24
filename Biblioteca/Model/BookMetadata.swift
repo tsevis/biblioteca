@@ -8,9 +8,9 @@ struct BookMetadata: Sendable, Equatable {
 
         var displayName: String {
             switch self {
-            case .title: "title"
-            case .author: "author"
-            case .cover: "cover"
+            case .title: String(localized: "title")
+            case .author: String(localized: "author")
+            case .cover: String(localized: "cover")
             }
         }
     }

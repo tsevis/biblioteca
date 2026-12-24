@@ -6,8 +6,8 @@ import UniformTypeIdentifiers
 enum FilePanels {
     static func chooseBooks(_ completion: @escaping ([URL]) -> Void) {
         let panel = NSOpenPanel()
-        panel.title = "Add Books or Folders"
-        panel.prompt = "Add"
+        panel.title = String(localized: "Add Books or Folders")
+        panel.prompt = String(localized: "Add")
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
         panel.allowedContentTypes = BookFormat.allCases
@@ -20,8 +20,8 @@ enum FilePanels {
 
     static func chooseImage(_ completion: @escaping (URL) -> Void) {
         let panel = NSOpenPanel()
-        panel.title = "Choose a Cover"
-        panel.prompt = "Choose"
+        panel.title = String(localized: "Choose a Cover")
+        panel.prompt = String(localized: "Choose")
         panel.allowedContentTypes = [.image]
         if panel.runModal() == .OK, let url = panel.url {
             completion(url)
@@ -34,8 +34,8 @@ enum FilePanels {
 
     static func chooseFolder(_ completion: @escaping (URL) -> Void) {
         let panel = NSOpenPanel()
-        panel.title = "Save Converted Books In"
-        panel.prompt = "Choose"
+        panel.title = String(localized: "Save Converted Books In")
+        panel.prompt = String(localized: "Choose")
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true

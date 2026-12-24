@@ -1,23 +1,21 @@
-import AppKit
 import SwiftUI
 
 struct JobRowView: View {
     @Environment(ConversionQueue.self) private var queue
     let job: ConversionJob
-    @State private var isEditing = false
+    let edit: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: job.source.path))
-                .resizable()
-                .frame(width: 32, height: 32)
+            BookCover(job: job, size: CGSize(width: 36, height: 50))
             VStack(alignment: .leading, spacing: 2) {
                 Text(job.name)
+                    .font(.headline)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundStyle(route == nil ? Color.orange : .secondary)
+                    .foregroundStyle(route == nil && job.format != queue.targetFormat ? Color.orange : .secondary)
                 if let metadataLine {
                     Text(metadataLine)
                         .font(.caption)
@@ -27,7 +25,7 @@ struct JobRowView: View {
             }
             Spacer(minLength: 12)
             if job.isPending {
-                Button { isEditing = true } label: {
+                Button(action: edit) {
                     Image(systemName: job.metadata.isEmpty ? "tag" : "tag.fill")
                 }
                 .buttonStyle(.borderless)
@@ -37,28 +35,18 @@ struct JobRowView: View {
             StatusView(status: job.status)
         }
         .padding(.vertical, 4)
-        .sheet(isPresented: $isEditing) { MetadataEditor(job: job) }
-        .contextMenu {
-            Button("Edit Title, Author and Cover…") { isEditing = true }
-                .disabled(!job.isPending)
-            Button("Show Original in Finder") { reveal(job.source) }
-            if case let .finished(url) = job.status {
-                Button("Show Converted Book in Finder") { reveal(url) }
-            }
-            Button("Remove from List") { queue.remove([job.id]) }
-                .disabled(job.isActive)
-        }
+        .contextMenu { JobMenu(job: job, edit: edit) }
     }
 
     private var route: String? { queue.routeDescription(for: job) }
 
     private var subtitle: String {
-        guard let format = job.format else { return "Unknown format" }
+        guard let format = job.format else { return String(localized: "Unknown format") }
         let target = queue.targetFormat
         // With OCR on, a scan has a route into its own format: it becomes searchable.
         guard let route else {
-            if format == target { return place + "Already \(target.displayName)" }
-            return place + "\(format.displayName) → \(target.displayName): install a converter in Settings"
+            if format == target { return place + String(localized: "Already \(target.displayName)") }
+            return place + "\(format.displayName) → \(target.displayName): " + String(localized: "install a converter in Settings")
         }
         return place + "\(format.displayName) → \(target.displayName) · \(route)"
     }
@@ -69,20 +57,16 @@ struct JobRowView: View {
         guard !metadata.isEmpty else { return nil }
         let parts = [metadata.title.isEmpty ? nil : "“\(metadata.title)”",
                      metadata.author.isEmpty ? nil : metadata.author,
-                     metadata.cover == nil ? nil : "new cover"].compactMap { $0 }
+                     metadata.cover == nil ? nil : String(localized: "new cover")].compactMap { $0 }
         let lost = queue.unwritableFields(for: job)
         guard !lost.isEmpty else { return parts.joined(separator: " · ") }
         let names = lost.map(\.displayName).joined(separator: ", ")
-        return parts.joined(separator: " · ") + " — no \(names) in \(queue.targetFormat.displayName)"
+        return parts.joined(separator: " · ") + " — " + String(localized: "not in \(queue.targetFormat.displayName): \(names)")
     }
 
     /// In a batch, the folder the book came from and is written back into.
     private var place: String {
         job.relativeFolder.isEmpty ? "" : "\(job.relativeFolder) · "
-    }
-
-    private func reveal(_ url: URL) {
-        NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 }
 
@@ -108,7 +92,7 @@ private struct StatusView: View {
             }
         case let .finished(url):
             Button {
-                NSWorkspace.shared.activateFileViewerSelecting([url])
+                Finder.show(url)
             } label: {
                 Label("Show", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)

@@ -42,21 +42,21 @@ enum ConversionError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case let .unsupportedRoute(from, to):
-            "No installed engine can convert \(from.displayName) to \(to.displayName)."
+            String(localized: "No installed engine can convert \(from.displayName) to \(to.displayName).")
         case let .unreadableDocument(name):
-            "Could not open \(name)."
+            String(localized: "Could not open \(name).")
         case .noTextLayer:
-            "This book has no text layer (it is probably scanned). Turn on OCR scans and convert it again."
+            String(localized: "This book has no text layer (it is probably scanned). Turn on OCR scans and convert it again.")
         case let .toolFailed(tool, status, detail):
-            "\(tool) failed (exit \(status)). \(detail)"
+            String(localized: "\(tool) failed (exit \(status)). \(detail)")
         case let .toolCrashed(tool, signal, detail):
-            "\(tool) crashed (signal \(signal)). Try again. \(detail)"
+            String(localized: "\(tool) crashed (signal \(signal)). Try again. \(detail)")
         case let .outputMissing(name):
-            "The converter finished but did not produce \(name)."
+            String(localized: "The converter finished but did not produce \(name).")
         case .alreadySearchable:
-            "Every page already has text, so there was nothing to recognise."
+            String(localized: "Every page already has text, so there was nothing to recognise.")
         case let .passwordProtected(name):
-            "\(name) is protected with a password. Save a copy without it and convert that."
+            String(localized: "\(name) is protected with a password. Save a copy without it and convert that.")
         }
     }
 }

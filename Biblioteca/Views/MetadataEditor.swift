@@ -74,8 +74,8 @@ struct MetadataEditor: View {
         let lost = queue.unwritableFields(for: job.with(metadata: edited))
         guard !lost.isEmpty else { return nil }
         let names = lost.map(\.displayName).joined(separator: ", ")
-        return "\(queue.targetFormat.displayName) output will not get the \(names). "
-            + "Only PDF and EPUB hold a cover; DjVu holds title and author."
+        return String(localized: "\(queue.targetFormat.displayName) cannot hold: \(names)") + ". "
+            + String(localized: "Only PDF and EPUB hold a cover; DjVu holds title and author.")
     }
 
     private func load() async {
