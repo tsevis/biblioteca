@@ -15,7 +15,11 @@ targets:
   Biblioteca:
     type: application
     platform: macOS
-    sources: [Biblioteca]
+    sources:
+      - path: Biblioteca
+      # The licence, so it travels with the app.
+      - path: LICENSE
+        buildPhase: resources
     info:
       path: Biblioteca/Resources/Info.plist
       properties:

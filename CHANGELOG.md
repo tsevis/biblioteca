@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- biblioteca is open source under the MIT License. The licence travels inside
+  the app; the name and the icon are not covered by it.
+
 ## 0.4.0 — 2026-12-25
 
 - A new look, in the manner of Zetesis and AnaZetesis. The books stand on
