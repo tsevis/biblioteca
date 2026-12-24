@@ -9,7 +9,7 @@ enum PageRasterizer {
     private static let inkThreshold: UInt8 = 160
 
     static func writePPM(of page: PDFPage, dpi: Int, to url: URL) throws {
-        let context = try render(page, dpi: dpi, space: CGColorSpaceCreateDeviceRGB(),
+        let context = try render(page, scale: CGFloat(dpi) / 72, space: CGColorSpaceCreateDeviceRGB(),
                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
         let (width, height, rowBytes) = (context.width, context.height, context.bytesPerRow)
         let source = try pixels(of: context)
@@ -29,7 +29,7 @@ enum PageRasterizer {
     }
 
     static func writePBM(of page: PDFPage, dpi: Int, to url: URL) throws {
-        let context = try render(page, dpi: dpi, space: CGColorSpaceCreateDeviceGray(),
+        let context = try render(page, scale: CGFloat(dpi) / 72, space: CGColorSpaceCreateDeviceGray(),
                                  bitmapInfo: CGImageAlphaInfo.none.rawValue)
         let (width, height, rowBytes) = (context.width, context.height, context.bytesPerRow)
         let source = try pixels(of: context)
@@ -47,9 +47,16 @@ enum PageRasterizer {
         try (Data("P4\n\(width) \(height)\n".utf8) + Data(bytes)).write(to: url)
     }
 
+    /// Largest image made for text recognition: an A2 page at 300 dpi. Scans
+    /// saved at one point per pixel claim to be posters, and rendering those at
+    /// full size only slows recognition down.
+    private static let maxRecognitionPixels: CGFloat = 35_000_000
+
     /// A grey image of the page as a reader sees it, for text recognition.
     static func image(of page: PDFPage, dpi: Int) throws -> CGImage {
-        let context = try render(page, dpi: dpi, space: CGColorSpaceCreateDeviceGray(),
+        let size = page.bounds(for: .mediaBox).size
+        let largestScale = (maxRecognitionPixels / max(size.width * size.height, 1)).squareRoot()
+        let context = try render(page, scale: min(CGFloat(dpi) / 72, largestScale), space: CGColorSpaceCreateDeviceGray(),
                                  bitmapInfo: CGImageAlphaInfo.none.rawValue)
         guard let image = context.makeImage() else {
             throw ConversionError.unreadableDocument("page \(page.label ?? "?")")
@@ -57,10 +64,9 @@ enum PageRasterizer {
         return image
     }
 
-    private static func render(_ page: PDFPage, dpi: Int, space: CGColorSpace,
+    private static func render(_ page: PDFPage, scale: CGFloat, space: CGColorSpace,
                                bitmapInfo: UInt32) throws -> CGContext {
         let bounds = page.bounds(for: .mediaBox)
-        let scale = CGFloat(dpi) / 72
         let rotated = page.rotation % 180 != 0
         let width = Int((rotated ? bounds.height : bounds.width) * scale)
         let height = Int((rotated ? bounds.width : bounds.height) * scale)

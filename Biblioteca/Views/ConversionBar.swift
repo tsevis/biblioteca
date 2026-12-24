@@ -34,6 +34,12 @@ struct ConversionBar: View {
 
             Spacer()
 
+            if queue.isScanning {
+                ProgressView().controlSize(.small)
+                    .help("Looking for books in the folders")
+                    .accessibilityLabel("Looking for books")
+            }
+
             if queue.isRunning {
                 ProgressView(value: queue.runProgress)
                     .frame(width: 160)

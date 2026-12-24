@@ -14,7 +14,8 @@ struct TextLine: Sendable, Equatable {
 enum PDFTextExtractor {
     static let pagesPerChapter = 10
 
-    static func chapters(of document: PDFDocument) -> [EPUBChapter] {
+    /// `progress` gets the share of pages read. Throws only when the task is cancelled.
+    static func chapters(of document: PDFDocument, progress: ProgressHandler = { _ in }) throws -> [EPUBChapter] {
         let starts = outlineStarts(of: document)
         let ranges = starts.isEmpty
             ? stride(from: 0, to: document.pageCount, by: pagesPerChapter).map {
@@ -22,13 +23,16 @@ enum PDFTextExtractor {
             }
             : starts
 
-        return ranges.enumerated().compactMap { index, start in
+        return try ranges.enumerated().compactMap { index, start in
             let end = index + 1 < ranges.count ? ranges[index + 1].first : document.pageCount
             // Lines from consecutive pages are laid end to end, so a paragraph
             // that runs over a page break stays whole.
-            let text = Self.text(ofPages: (start.first..<max(end, start.first + 1))
-                .compactMap { document.page(at: $0) }
-                .map(lines(of:)))
+            let text = Self.text(ofPages: try (start.first..<end).map { number in
+                try Task.checkCancellation()
+                progress(Double(number) / Double(document.pageCount))
+                // PDFKit leaves autoreleased objects behind on every page.
+                return autoreleasepool { document.page(at: number).map(lines(of:)) ?? [] }
+            })
             let paragraphs = paragraphs(in: text)
             return paragraphs.isEmpty ? nil : EPUBChapter(title: start.title, paragraphs: paragraphs)
         }
@@ -70,8 +74,8 @@ enum PDFTextExtractor {
             markParagraphEnds(on: heads.contains(index) ? Array(page.dropFirst()) : page)
         }
         guard let first = marked.first else { return "" }
-        return zip(marked, marked.dropFirst()).reduce(first.text) { text, pair in
-            text + (pair.0.endsParagraph ? "\n\n" : "\n") + pair.1.text
+        return zip(marked, marked.dropFirst()).reduce(into: first.text) { text, pair in
+            text += (pair.0.endsParagraph ? "\n\n" : "\n") + pair.1.text
         }
     }
 
@@ -127,15 +131,18 @@ enum PDFTextExtractor {
         return RunningHead.letters(of: page[0].text)
     }
 
-    /// The lines of a page in reading order, without bare page numbers.
+    /// The lines of a page in reading order, without bare page numbers. Frames
+    /// are in points on the page as a reader sees it, turned by its rotation,
+    /// with the origin at its bottom-left.
     static func lines(of page: PDFPage) -> [TextLine] {
         let pageText = (page.string ?? "") as NSString
+        let toDisplayed = page.transform(for: .mediaBox)
         let selection = page.selection(for: page.bounds(for: .cropBox))
         return (selection?.selectionsByLine() ?? []).compactMap { line in
             let text = Self.text(of: line, on: page, in: pageText).trimmingCharacters(in: .whitespacesAndNewlines)
             let isPageNumber = !text.isEmpty && text.allSatisfy(\.isNumber)
             guard !text.isEmpty, !isPageNumber else { return nil }
-            return TextLine(text: text, frame: line.bounds(for: page))
+            return TextLine(text: text, frame: line.bounds(for: page).applying(toDisplayed))
         }
     }
 
@@ -163,9 +170,14 @@ enum PDFTextExtractor {
                   let page = child.destination?.page
             else { return nil }
             let pageIndex = document.index(for: page)
+            // A bookmark may point at a page the document does not have.
+            guard (0..<document.pageCount).contains(pageIndex) else { return nil }
             return (child.label ?? "Chapter \(index + 1)", pageIndex)
         }
-        let ordered = entries.sorted { $0.first < $1.first }
+        // Bookmarks on the same page share one chapter, so its text is not repeated.
+        let ordered = Dictionary(grouping: entries, by: \.first)
+            .map { page, group in (title: group.map(\.title).joined(separator: " · "), first: page) }
+            .sorted { $0.first < $1.first }
         guard let first = ordered.first else { return [] }
         // Keep any front matter before the first bookmark.
         return first.first > 0 ? [("Front matter", 0)] + ordered : ordered

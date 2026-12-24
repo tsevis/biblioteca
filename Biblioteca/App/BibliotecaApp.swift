@@ -26,7 +26,10 @@ struct BibliotecaApp: App {
             }
             .environment(settings)
             .frame(minWidth: 720, minHeight: 540)
-            .onAppear { appDelegate.queue = quick }
+            .onAppear {
+                appDelegate.queue = quick
+                appDelegate.runningQueues = { [quick, batch].filter(\.isRunning) }
+            }
         }
         .commands {
             // Replaces the standard About panel with the splash screen.
@@ -49,8 +52,13 @@ struct BibliotecaApp: App {
     }
 }
 
-/// Receives books opened from Finder ("Open With" or a drop on the Dock icon).
+/// Receives books opened from Finder ("Open With" or a drop on the Dock icon),
+/// and stops running conversions before the app quits.
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// How long quitting waits for stopped conversions to clean up.
+    private static let quitGrace = Duration.seconds(5)
+
+    @MainActor var runningQueues: () -> [ConversionQueue] = { [] }
     @MainActor var queue: ConversionQueue? {
         didSet { flushPending() }
     }
@@ -65,6 +73,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
+    }
+
+    /// Quitting at once would leave the converters running on their own and
+    /// their scratch files behind.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let running = runningQueues()
+        guard !running.isEmpty else { return .terminateNow }
+        running.forEach { $0.cancel() }
+        let finished = Task {
+            for queue in running { await queue.finishRunning() }
+            guard !Task.isCancelled else { return }
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        Task {
+            try? await Task.sleep(for: Self.quitGrace)
+            finished.cancel()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
     @MainActor private func flushPending() {

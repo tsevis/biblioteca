@@ -128,7 +128,7 @@ struct OCRTextLayerTests {
         }
         try SearchablePDF.write(PDFDocument(url: scan)!, adding: [0: lines], to: output)
 
-        let chapters = PDFTextExtractor.chapters(of: try #require(PDFDocument(url: output)))
+        let chapters = try PDFTextExtractor.chapters(of: #require(PDFDocument(url: output)))
         #expect(chapters.flatMap(\.paragraphs).count == 1)
     }
 }

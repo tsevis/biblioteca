@@ -7,6 +7,7 @@ enum EPUBMetadata {
     private static let zip = URL(fileURLWithPath: "/usr/bin/zip")
     private static let unzip = URL(fileURLWithPath: "/usr/bin/unzip")
     private static let dublinCore = "http://purl.org/dc/elements/1.1/"
+    private static let container = "META-INF/container.xml"
     private static let coverID = "biblioteca-cover"
     /// Several authors are written as one `dc:creator` each and read back joined with this.
     static let authorSeparator = " & "
@@ -14,7 +15,7 @@ enum EPUBMetadata {
     static func read(_ epub: URL) async throws -> BookMetadata {
         let workspace = try TemporaryDirectory()
         defer { workspace.remove() }
-        let package = try await Package(unpacking: epub, into: workspace.url)
+        let package = try await Package(opening: epub, into: workspace.url)
         let title = package.metadataElements(named: "title").first?.stringValue ?? ""
         let authors = package.metadataElements(named: "creator").compactMap(\.stringValue)
         return BookMetadata(title: title, author: authors.joined(separator: authorSeparator))
@@ -46,24 +47,79 @@ enum EPUBMetadata {
     private static func repack(_ root: URL, to epub: URL, in workspace: URL) async throws {
         let staged = workspace.appendingPathComponent("repacked.epub")
         try await ProcessRunner.run(zip, arguments: ["-X0q", staged.path, "mimetype"], workingDirectory: root)
+        // The names come from the book: after "--" none of them can pass for an option.
+        // Links are packed as links (-y): followed, one to its own folder would multiply the files.
         let rest = try FileManager.default.contentsOfDirectory(atPath: root.path).filter { $0 != "mimetype" }
-        try await ProcessRunner.run(zip, arguments: ["-Xr9Dq", staged.path] + rest, workingDirectory: root)
+        try await ProcessRunner.run(zip, arguments: ["-Xry9Dq", staged.path, "--"] + rest, workingDirectory: root)
         _ = try FileManager.default.replaceItemAt(epub, withItemAt: staged)
     }
 
-    /// An unpacked EPUB and its parsed package document.
+    /// Extracts the whole EPUB, or only `member`, into `folder`.
+    private static func extract(_ epub: URL, member: String? = nil, into folder: URL) async throws {
+        let members = member.map { [literalPattern($0)] } ?? []
+        try await ProcessRunner.run(unzip, arguments: ["-qo", epub.path] + members + ["-d", folder.path],
+                                    reading: epub)
+    }
+
+    /// `unzip` reads member names as patterns, and a leading "-" as an option.
+    private static func literalPattern(_ name: String) -> String {
+        name.map { "[*?-".contains($0) ? "[\($0)]" : String($0) }.joined()
+    }
+
+    /// An EPUB's package document, parsed, in the folder the book was unpacked into.
     private final class Package {
         let opf: URL
         let document: XMLDocument
 
-        init(unpacking epub: URL, into folder: URL) async throws {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try await ProcessRunner.run(EPUBMetadata.unzip, arguments: ["-qo", epub.path, "-d", folder.path])
-            let container = try XMLDocument(contentsOf: folder.appendingPathComponent("META-INF/container.xml"))
+        /// Unpacks the whole book, to change it.
+        convenience init(unpacking epub: URL, into folder: URL) async throws {
+            try await EPUBMetadata.extract(epub, into: folder)
+            let opf = try Self.packagePath(in: folder, of: epub)
+            try self.init(opf: Self.contained(opf, in: folder, of: epub))
+        }
+
+        /// Unpacks only the package document, to read it.
+        convenience init(opening epub: URL, into folder: URL) async throws {
+            try await EPUBMetadata.extract(epub, member: EPUBMetadata.container, into: folder)
+            let opf = try Self.packagePath(in: folder, of: epub)
+            // Checked first too: a path leading outside is refused, not looked up.
+            _ = try Self.contained(opf, in: folder, of: epub)
+            do {
+                try await EPUBMetadata.extract(epub, member: opf, into: folder)
+            } catch is ConversionError {
+                // Accents on a command line are always taken apart, so `unzip`
+                // may not find a name stored with them composed.
+                try await EPUBMetadata.extract(epub, into: folder)
+            }
+            try self.init(opf: Self.contained(opf, in: folder, of: epub))
+        }
+
+        private init(opf: URL) throws {
+            self.opf = opf
+            document = try Self.parse(opf)
+        }
+
+        private static func packagePath(in folder: URL, of epub: URL) throws -> String {
+            let container = try parse(contained(EPUBMetadata.container, in: folder, of: epub))
             guard let path = try container.nodes(forXPath: "//*[local-name()='rootfile']/@full-path").first?.stringValue
             else { throw ConversionError.unreadableDocument(epub.lastPathComponent) }
-            opf = folder.appendingPathComponent(path)
-            document = try XMLDocument(contentsOf: opf)
+            return path
+        }
+
+        /// `path` inside `folder`. The book chooses the path and may hold
+        /// symbolic links, so anything that leads outside is refused.
+        private static func contained(_ path: String, in folder: URL, of epub: URL) throws -> URL {
+            let root = folder.resolvingSymlinksInPath().standardizedFileURL.path
+            let file = folder.appendingPathComponent(path).resolvingSymlinksInPath().standardizedFileURL
+            guard file.path.hasPrefix(root + "/") else {
+                throw ConversionError.unreadableDocument(epub.lastPathComponent)
+            }
+            return file
+        }
+
+        /// Entities that point at other files or addresses are not followed.
+        private static func parse(_ url: URL) throws -> XMLDocument {
+            try XMLDocument(contentsOf: url, options: .nodeLoadExternalEntitiesNever)
         }
 
         private func element(_ localName: String) -> XMLElement? {

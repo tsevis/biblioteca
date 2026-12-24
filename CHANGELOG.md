@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+- OCR reads several pages at once, and PDF → DjVu encodes several at once.
+  Pages that claim to be poster-sized, as scans saved at one point per pixel
+  do, are no longer rendered larger than an A2 page at 300 dpi for OCR.
+- A PDF protected with a password is refused with a message. It used to
+  become a DjVu or PDF of blank pages.
+- An EPUB can no longer reach outside itself when its title and author are
+  read or written: names that look like `zip` options, package paths and
+  links that lead elsewhere, and XML entities that load other files.
+- Batch: two books with the same name in one run are both converted; the
+  second used to be skipped as already converted. A folder dropped together
+  with a book inside it lists the book once.
+  This also holds after a run stopped between the two: each converted book
+  notes, in an extended attribute, the name of the file it came from.
+- The converters run in a sandbox. They can read only the book they are
+  given (for HTML, its folder, which holds the pictures) and write only to
+  scratch folders, with no network and no way to start other programs.
+- Folders are searched for books in the background, and the Batch search
+  stays quick with thousands of books.
+- Bookmarks that share a page no longer repeat its text in the EPUB, and the
+  text layer of turned pages lands in the right place in a DjVu.
+- Stop also works in the moment before a tool starts, and while a PDF is
+  being read. Quitting stops running conversions first.
+- A book going to another disk gets its name only when it is whole.
+- The build warns when a bundled tool needs a newer macOS than the app.
+
 ## 0.3.2 — 2026-10-25
 
 - A Clear All button in the toolbar of both the Convert and Batch tabs

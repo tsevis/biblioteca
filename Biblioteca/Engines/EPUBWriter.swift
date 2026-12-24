@@ -35,7 +35,7 @@ enum EPUBWriter {
         try? FileManager.default.removeItem(at: output)
         // The EPUB spec requires `mimetype` first and uncompressed.
         try await ProcessRunner.run(zip, arguments: ["-X0q", output.path, "mimetype"], workingDirectory: root)
-        try await ProcessRunner.run(zip, arguments: ["-Xr9Dq", output.path, "META-INF", "OEBPS"],
+        try await ProcessRunner.run(zip, arguments: ["-Xr9Dq", output.path, "--", "META-INF", "OEBPS"],
                                     workingDirectory: root)
     }
 
@@ -118,8 +118,9 @@ enum EPUBWriter {
 
     static func escape(_ text: String) -> String {
         let cleaned = text.unicodeScalars.filter { scalar in
-            // XML 1.0 forbids most control characters, which PDF text extraction can produce.
-            scalar.value >= 0x20 || scalar == "\t" || scalar == "\n"
+            // XML 1.0 forbids most control characters and two others, which PDF text extraction can produce.
+            (scalar.value >= 0x20 && scalar.value != 0xFFFE && scalar.value != 0xFFFF)
+                || scalar == "\t" || scalar == "\n"
         }
         return String(String.UnicodeScalarView(cleaned))
             .replacingOccurrences(of: "&", with: "&amp;")

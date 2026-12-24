@@ -55,8 +55,9 @@ struct JobRowView: View {
     private var subtitle: String {
         guard let format = job.format else { return "Unknown format" }
         let target = queue.targetFormat
-        if format == target { return place + "Already \(target.displayName)" }
+        // With OCR on, a scan has a route into its own format: it becomes searchable.
         guard let route else {
+            if format == target { return place + "Already \(target.displayName)" }
             return place + "\(format.displayName) → \(target.displayName): install a converter in Settings"
         }
         return place + "\(format.displayName) → \(target.displayName) · \(route)"

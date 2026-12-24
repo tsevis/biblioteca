@@ -20,6 +20,8 @@ struct ConversionJob: Identifiable, Sendable, Equatable {
     /// Title, author and cover to write into the converted book.
     let metadata: BookMetadata
     let status: Status
+    /// The folder and name as `BookSearch` compares them.
+    let searchKey: String
 
     init(source: URL, relativeFolder: String = "") {
         id = UUID()
@@ -28,26 +30,28 @@ struct ConversionJob: Identifiable, Sendable, Equatable {
         self.relativeFolder = relativeFolder
         metadata = .empty
         status = .waiting
+        searchKey = BookSearch.key(for: relativeFolder + " " + source.lastPathComponent)
     }
 
     private init(id: UUID, source: URL, format: BookFormat?, relativeFolder: String,
-                 metadata: BookMetadata, status: Status) {
+                 metadata: BookMetadata, status: Status, searchKey: String) {
         self.id = id
         self.source = source
         self.format = format
         self.relativeFolder = relativeFolder
         self.metadata = metadata
         self.status = status
+        self.searchKey = searchKey
     }
 
     func with(status: Status) -> ConversionJob {
         ConversionJob(id: id, source: source, format: format, relativeFolder: relativeFolder,
-                      metadata: metadata, status: status)
+                      metadata: metadata, status: status, searchKey: searchKey)
     }
 
     func with(metadata: BookMetadata) -> ConversionJob {
         ConversionJob(id: id, source: source, format: format, relativeFolder: relativeFolder,
-                      metadata: metadata, status: status)
+                      metadata: metadata, status: status, searchKey: searchKey)
     }
 
     var name: String { source.lastPathComponent }

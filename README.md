@@ -47,7 +47,9 @@ press Convert.
   that looks the same, a scanned DjVu gains a text layer, and either can
   become EPUB, DjVu or TXT, built from the recognised text rather
   than page pictures. Pages that already have text are left alone.
-- **Stays on this Mac.** Nothing is uploaded anywhere.
+- **Stays on this Mac.** Nothing is uploaded anywhere. The bundled tools run in
+  a sandbox (`sandbox-exec`): no network, no other programs, no reading beyond
+  the book they are given, or its folder for HTML.
 
 ## Engines
 

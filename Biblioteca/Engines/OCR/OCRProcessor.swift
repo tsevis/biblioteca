@@ -2,6 +2,12 @@ import CoreGraphics
 import Foundation
 import PDFKit
 
+/// A page rendered for recognition, and its size in points.
+private struct ScannedPage: Sendable {
+    let image: CGImage
+    let size: CGSize
+}
+
 /// Runs a recogniser over the pages of a book that have no text.
 struct OCRProcessor: Sendable {
     /// Pages with fewer characters than this are treated as scans: a page
@@ -33,14 +39,12 @@ struct OCRProcessor: Sendable {
         guard let document = PDFDocument(url: input) else {
             throw ConversionError.unreadableDocument(input.lastPathComponent)
         }
-        let pageCount = max(document.pageCount, 1)
-        var recognized: [Int: [TextLine]] = [:]
-        for index in 0..<document.pageCount {
-            try Task.checkCancellation()
-            progress(Double(index) / Double(pageCount))
-            guard let page = document.page(at: index), Self.needsRecognition(page) else { continue }
-            let image = try PageRasterizer.image(of: page, dpi: dpi)
-            recognized[index] = try await recognizer.recognize(image, pageSize: SearchablePDF.displaySize(of: page))
+        let recognized = try await PageWork.map(pages: document.pageCount, progress: progress) { index -> ScannedPage? in
+            guard let page = document.page(at: index), Self.needsRecognition(page) else { return nil }
+            return ScannedPage(image: try PageRasterizer.image(of: page, dpi: dpi),
+                               size: SearchablePDF.displaySize(of: page))
+        } work: { [recognizer] _, page in
+            try await recognizer.recognize(page.image, pageSize: page.size)
         }
         guard !recognized.isEmpty else { return false }
         try SearchablePDF.write(document, adding: recognized, to: output)

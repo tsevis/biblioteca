@@ -92,6 +92,8 @@ struct MetadataEditor: View {
 private struct CoverWell: View {
     @Binding var cover: URL?
     @State private var isTargeted = false
+    /// Read once per cover: the form redraws at every keystroke.
+    @State private var image: NSImage?
 
     var body: some View {
         VStack(spacing: 8) {
@@ -101,7 +103,7 @@ private struct CoverWell: View {
                         .fill(Color.secondary.opacity(0.08))
                         .strokeBorder(isTargeted ? Color.accentColor : Color.secondary.opacity(0.3),
                                       style: StrokeStyle(lineWidth: 1.5, dash: cover == nil ? [5, 4] : []))
-                    if let image = cover.flatMap(NSImage.init(contentsOf:)) {
+                    if let image {
                         Image(nsImage: image)
                             .resizable()
                             .scaledToFit()
@@ -130,6 +132,7 @@ private struct CoverWell: View {
                 .controlSize(.small)
                 .disabled(cover == nil)
         }
+        .onChange(of: cover, initial: true) { image = cover.flatMap(NSImage.init(contentsOf:)) }
     }
 
     private func choose() {

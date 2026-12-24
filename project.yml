@@ -47,7 +47,7 @@ targets:
     platform: macOS
     # Hostless: the core sources are compiled into the bundle so a test run
     # never launches the app or opens a window.
-    sources: [BibliotecaTests, Biblioteca/Model, Biblioteca/Engines]
+    sources: [BibliotecaTests, Biblioteca/Model, Biblioteca/Engines, Biblioteca/Services]
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
