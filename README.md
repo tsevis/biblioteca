@@ -6,14 +6,22 @@ A native macOS app that converts books between **PDF, EPUB, MOBI, DjVu,
 FB2** and more. Everything it needs is inside the app: nothing to install. Drop books on the window, choose what they should become, and
 press Convert.
 
-**Version 0.4.0.** SwiftUI, macOS 15 or later. See [CHANGELOG.md](CHANGELOG.md).
+**Version 0.4.0.** SwiftUI. See [CHANGELOG.md](CHANGELOG.md).
 The interface is in English, Greek, Italian, German, French, Spanish, Portuguese,
 Dutch and Ukrainian: English at first, the others from Settings.
 
-<p align="center">
-  <img src="documents/screenshot-shelves.png" width="49%" alt="Books on shelves with their covers facing out, one of them chosen and open beside the shelves, and the bar for the target format and output folder below.">
-  <img src="documents/screenshot-first.png" width="49%" alt="The empty Convert page: a shelf of old books along the top and a large area for dropping books.">
-</p>
+**[Download biblioteca 0.4.0](https://github.com/tsevis/biblioteca/releases/latest)**, signed and notarized, for
+Macs with Apple silicon and macOS 27.2 or later.
+
+![Books on shelves with their covers facing out. One is chosen and open beside the shelves, with its route from PDF to EPUB.](documents/screenshot-shelves.png)
+
+<table>
+  <tr>
+    <td width="33%"><img src="documents/screenshot-converting.png" alt="A run of conversions: a green mark on the books that are done, an orange one on a picture-only book that failed, a ring on the one being converted, and the progress in the bar below."></td>
+    <td width="33%"><img src="documents/screenshot-first.png" alt="The empty Convert page: a shelf of old books along the top and a large area for dropping books."></td>
+    <td width="33%"><img src="documents/screenshot-language.png" alt="The language page of Settings, in Greek, with the nine languages of the interface."></td>
+  </tr>
+</table>
 
 ---
 
