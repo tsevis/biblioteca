@@ -37,6 +37,7 @@ enum ConversionError: LocalizedError, Equatable {
     case toolCrashed(tool: String, signal: Int32, detail: String)
     case outputMissing(String)
     case alreadySearchable
+    case passwordProtected(String)
 
     var errorDescription: String? {
         switch self {
@@ -54,6 +55,8 @@ enum ConversionError: LocalizedError, Equatable {
             "The converter finished but did not produce \(name)."
         case .alreadySearchable:
             "Every page already has text, so there was nothing to recognise."
+        case let .passwordProtected(name):
+            "\(name) is protected with a password. Save a copy without it and convert that."
         }
     }
 }

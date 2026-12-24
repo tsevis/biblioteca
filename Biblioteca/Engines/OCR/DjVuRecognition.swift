@@ -27,17 +27,15 @@ struct DjVuRecognition: Sendable {
             guard try await !hasText(input, in: workspace.url) else { throw ConversionError.alreadySearchable }
 
             let sizes = try await pageSizes(of: input)
-            var script = ""
-            for (index, size) in sizes.enumerated() {
-                try Task.checkCancellation()
-                progress(Double(index) / Double(max(sizes.count, 1)))
+            let recognized = try await PageWork.map(pages: sizes.count, progress: progress) { sizes[$0] } work: { index, size in
                 let image = try await render(page: index + 1, of: input, size: size, in: workspace.url)
-                let lines = try await recognizer.recognize(image, pageSize: size)
-                guard !lines.isEmpty else { continue }
-                // At 72 dpi the script's points-to-pixels scale is one: the boxes are pixels already.
-                script += DjVuTextLayer.script(page: index + 1, lines: lines,
-                                               mediaBox: CGRect(origin: .zero, size: size), dpi: 72)
+                return try await recognizer.recognize(image, pageSize: size)
             }
+            let script = sizes.enumerated().map { index, size in
+                guard let lines = recognized[index], !lines.isEmpty else { return "" }
+                // At 72 dpi the script's points-to-pixels scale is one: the boxes are pixels already.
+                return DjVuTextLayer.script(page: index + 1, lines: lines, pageSize: size, dpi: 72)
+            }.joined()
             guard !script.isEmpty else { throw ConversionError.noTextLayer }
 
             let scriptURL = workspace.url.appendingPathComponent("text.djvused")
@@ -78,7 +76,7 @@ struct DjVuRecognition: Sendable {
     }
 
     private func render(page: Int, of input: URL, size: CGSize, in folder: URL) async throws -> CGImage {
-        let tiff = folder.appendingPathComponent("page.tif")
+        let tiff = folder.appendingPathComponent("page\(page).tif")
         defer { try? FileManager.default.removeItem(at: tiff) }
         try await ProcessRunner.run(ddjvu, arguments: ["-format=tiff", "-page=\(page)",
                                                        "-size=\(Int(size.width))x\(Int(size.height))",

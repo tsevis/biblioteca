@@ -1,4 +1,5 @@
 import Foundation
+import PDFKit
 
 /// User-adjustable conversion options.
 struct ConversionSettings: Sendable, Equatable {
@@ -52,6 +53,10 @@ struct Converter: Sendable {
         guard let source = BookFormat(url: input) else {
             throw ConversionError.unreadableDocument(input.lastPathComponent)
         }
+        // The engines would turn a locked PDF into blank pages without a word.
+        if source == .pdf, PDFDocument(url: input)?.isLocked == true {
+            throw ConversionError.passwordProtected(input.lastPathComponent)
+        }
         let workspace = try TemporaryDirectory()
         defer { workspace.remove() }
         let baseName = input.deletingPathExtension().lastPathComponent
@@ -67,19 +72,30 @@ struct Converter: Sendable {
             result = try await run(steps, from: input, workspace: workspace.url, name: baseName, progress: progress)
         }
 
+        // Never change or move the user's original, even on a route with no steps.
+        if result == input {
+            let copy = try Self.scratchURL(in: workspace.url, name: baseName, fileExtension: target.fileExtension)
+            try FileManager.default.copyItem(at: input, to: copy)
+            result = copy
+        }
         if !metadata.isEmpty {
-            // Never write into the user's original, even on a route with no steps.
-            if result == input {
-                let copy = try Self.scratchURL(in: workspace.url, name: baseName, fileExtension: target.fileExtension)
-                try FileManager.default.copyItem(at: input, to: copy)
-                result = copy
-            }
             try await metadataWriter.apply(metadata, to: result, format: target)
         }
 
+        return try Self.deliver(result, to: directory, baseName: baseName, fileExtension: target.fileExtension)
+    }
+
+    /// Moves a finished book into `directory`. Going to another disk is a copy
+    /// that can stop half way, so the book gets its real name only once it is
+    /// whole: a part of one would pass for "already converted" on the next run.
+    private static func deliver(_ result: URL, to directory: URL, baseName: String,
+                                fileExtension: String) throws -> URL {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let destination = Self.availableURL(in: directory, baseName: baseName, fileExtension: target.fileExtension)
-        try FileManager.default.moveItem(at: result, to: destination)
+        let staged = directory.appendingPathComponent(".biblioteca-\(UUID().uuidString).partial")
+        defer { try? FileManager.default.removeItem(at: staged) }
+        try FileManager.default.moveItem(at: result, to: staged)
+        let destination = availableURL(in: directory, baseName: baseName, fileExtension: fileExtension)
+        try FileManager.default.moveItem(at: staged, to: destination)
         return destination
     }
 
@@ -140,10 +156,14 @@ struct Converter: Sendable {
     static func availableURL(in directory: URL, baseName: String, fileExtension: String,
                              fileManager: FileManager = .default) -> URL {
         let candidates = sequence(first: 1) { $0 + 1 }.lazy.map { number in
-            directory.appendingPathComponent(number == 1 ? baseName : "\(baseName) \(number)")
-                .appendingPathExtension(fileExtension)
+            numberedURL(number, in: directory, baseName: baseName, fileExtension: fileExtension)
         }
         return candidates.first { !fileManager.fileExists(atPath: $0.path) }!
+    }
+
+    static func numberedURL(_ number: Int, in directory: URL, baseName: String, fileExtension: String) -> URL {
+        directory.appendingPathComponent(number == 1 ? baseName : "\(baseName) \(number)")
+            .appendingPathExtension(fileExtension)
     }
 
     private static func isNonEmptyFile(_ url: URL) -> Bool {

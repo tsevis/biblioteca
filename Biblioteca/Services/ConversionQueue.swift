@@ -24,6 +24,12 @@ final class ConversionQueue {
     /// The books the running (or last) Convert took on, so its count ignores the rest.
     private(set) var runIDs: Set<ConversionJob.ID> = []
 
+    /// Folders being searched for books right now.
+    private var activeScans = 0
+    /// Counts Clear All, so a search begun before it does not bring books back.
+    private var clearCount = 0
+    var isScanning: Bool { activeScans > 0 }
+
     /// Batch only: narrows the list, and Convert then takes only the books it shows.
     var searchText = ""
 
@@ -63,13 +69,25 @@ final class ConversionQueue {
 
     // MARK: Queue editing
 
-    /// Adds books and every book inside the given folders.
-    func add(_ urls: [URL]) {
-        let known = Set(jobs.map(\.source.standardizedFileURL))
-        let fresh = BookScanner.books(in: urls)
-            .filter { !known.contains($0.url.standardizedFileURL) }
+    /// Adds books and every book inside the given folders. The folders are
+    /// searched in the background: a large library or a network disk takes a while.
+    @discardableResult
+    func add(_ urls: [URL]) -> Task<Void, Never> {
+        activeScans += 1
+        let clearCount = clearCount
+        return Task {
+            let found = await Task.detached { BookScanner.books(in: urls) }.value
+            if clearCount == self.clearCount { append(found) }
+            activeScans -= 1
+        }
+    }
+
+    /// Leaves out books already listed, and ones found twice, such as a folder dropped with a book inside it.
+    private func append(_ books: [ScannedBook]) {
+        var known = Set(jobs.map(\.source.standardizedFileURL))
+        jobs += books
+            .filter { known.insert($0.url.standardizedFileURL).inserted }
             .map { ConversionJob(source: $0.url, relativeFolder: mode == .batch ? $0.relativeFolder : "") }
-        jobs += fresh
     }
 
     func remove(_ ids: Set<ConversionJob.ID>) {
@@ -105,6 +123,7 @@ final class ConversionQueue {
 
     func clearAll() {
         guard !isRunning else { return }
+        clearCount += 1
         jobs = []
     }
 
@@ -164,6 +183,34 @@ final class ConversionQueue {
         batch?.cancel()
     }
 
+    /// Waits for the running Convert to end, stopped or not.
+    func finishRunning() async {
+        await batch?.value
+    }
+
+    private func isAlreadyConverted(_ job: ConversionJob, to target: BookFormat, in directory: URL) -> Bool {
+        let expected = Converter.numberedURL(1, in: directory,
+                                             baseName: job.source.deletingPathExtension().lastPathComponent,
+                                             fileExtension: target.fileExtension)
+        // Two folders of one name may each hold a "Book.pdf": the second needs two results in place.
+        let twinsBefore = jobs.prefix { $0.id != job.id }.filter {
+            $0.relativeFolder == job.relativeFolder && ConvertedBooks.isSameName($0.name, job.name)
+        }
+        return ConvertedBooks.contains(job.source, copies: twinsBefore.count + 1, in: directory,
+                                       fileExtension: target.fileExtension)
+            && !wasMadeInThisRun(expected)
+    }
+
+    /// Whether another book of this run was just written to `url`: two books
+    /// with one name are two books, not one converted earlier. Case is ignored,
+    /// as Mac disks do.
+    private func wasMadeInThisRun(_ url: URL) -> Bool {
+        jobs.contains { job in
+            guard runIDs.contains(job.id), case let .finished(made) = job.status else { return false }
+            return made.path.caseInsensitiveCompare(url.path) == .orderedSame
+        }
+    }
+
     private func directory(for job: ConversionJob) -> URL {
         let base = outputDirectory ?? job.source.deletingLastPathComponent()
         return job.relativeFolder.isEmpty
@@ -180,10 +227,7 @@ final class ConversionQueue {
             return
         }
         let directory = directory(for: job)
-        let expected = directory
-            .appendingPathComponent(job.source.deletingPathExtension().lastPathComponent)
-            .appendingPathExtension(target.fileExtension)
-        if mode == .batch, skipExisting, FileManager.default.fileExists(atPath: expected.path) {
+        if mode == .batch, skipExisting, isAlreadyConverted(job, to: target, in: directory) {
             update(id, .skipped("Already converted"))
             return
         }
@@ -194,6 +238,7 @@ final class ConversionQueue {
                                                      metadata: job.metadata) { [weak self] fraction in
                 Task { @MainActor in self?.reportProgress(id, fraction) }
             }
+            if mode == .batch { ConvertedBooks.mark(result, madeFrom: job.source) }
             update(id, .finished(result))
         } catch is CancellationError {
             update(id, .cancelled)

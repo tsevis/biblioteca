@@ -93,6 +93,30 @@ def relink(path: str, prefix: str, libraries: dict[str, str]) -> None:
     run("codesign", "--force", "--sign", "-", path)
 
 
+def version_tuple(text: str) -> tuple[int, ...]:
+    """Three numbers, so that "15" and "15.0" compare as equal."""
+    return tuple(([int(part) for part in text.split(".")] + [0, 0])[:3])
+
+
+def minimum_macos(path: str) -> tuple[int, ...]:
+    """The oldest macOS a Mach-O file was built for."""
+    lines = run("vtool", "-show-build", path).splitlines()
+    versions = [line.split()[1] for line in lines if line.split()[:1] in (["minos"], ["version"])]
+    return version_tuple(versions[0] if versions else "0")
+
+
+def warn_if_too_new(files: list[str]) -> None:
+    """Homebrew may build for this Mac's macOS only, newer than the app promises to run on."""
+    target = os.environ.get("MACOSX_DEPLOYMENT_TARGET")
+    if not target:
+        return
+    promised = version_tuple(target)
+    too_new = sorted({os.path.basename(path) for path in files if minimum_macos(path) > promised})
+    if too_new:
+        print(f"warning: bundle-tools: built for a macOS newer than {target}, "
+              f"so they may not run there: {', '.join(too_new)}")
+
+
 def fingerprint(files: list[str]) -> str:
     digest = hashlib.sha256()
     for path in sorted(files):
@@ -113,6 +137,7 @@ def main() -> None:
     # The "tsv" output config biblioteca asks Tesseract for.
     models["configs/tsv"] = os.path.realpath(f"{HOMEBREW}/share/tessdata/configs/tsv")
     libraries = library_closure(set(binaries.values()))
+    warn_if_too_new(list(binaries.values()) + list(libraries.values()))
 
     stamp = os.path.join(contents, "Resources", ".bundled-tools-fingerprint")
     wanted = fingerprint(list(binaries.values()) + list(libraries.values()) + list(models.values()))

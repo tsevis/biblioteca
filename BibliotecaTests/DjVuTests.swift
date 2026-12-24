@@ -7,7 +7,7 @@ struct DjVuTests {
     func textLayerScript() {
         let lines = [TextLine(text: #"Ο "τίτλος" \ 1"#, frame: CGRect(x: 72, y: 700, width: 144, height: 12))]
         let script = DjVuTextLayer.script(page: 3, lines: lines,
-                                          mediaBox: CGRect(x: 0, y: 0, width: 612, height: 792), dpi: 144)
+                                          pageSize: CGSize(width: 612, height: 792), dpi: 144)
         #expect(script == """
         select 3
         set-txt

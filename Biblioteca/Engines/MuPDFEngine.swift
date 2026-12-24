@@ -29,7 +29,9 @@ struct MuPDFEngine: ConversionEngine {
             input.path,
         ]
         progress(nil)
-        try await ProcessRunner.run(mutool, arguments: arguments)
+        // A web page's pictures lie beside it.
+        let readable = source == .html ? input.deletingLastPathComponent() : input
+        try await ProcessRunner.run(mutool, arguments: arguments, reading: readable)
     }
 }
 

@@ -154,7 +154,7 @@ private struct EmptyQueueView: View {
     private var detail: String {
         switch mode {
         case .quick:
-            "PDF, EPUB, MOBI, AZW3, DjVu, FB2, CBZ, XPS, DOCX, TXT — folders are searched for books."
+            "PDF, EPUB, MOBI, DjVu, FB2, CBZ, XPS, HTML, TXT, DOCX, RTF — folders are searched for books."
         case .batch:
             "Every book in the folders and their subfolders is converted into one output folder, "
                 + "keeping the same folder structure."

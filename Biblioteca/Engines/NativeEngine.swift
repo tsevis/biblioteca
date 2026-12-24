@@ -27,8 +27,7 @@ struct NativeEngine: ConversionEngine {
         guard let document = PDFDocument(url: input) else {
             throw ConversionError.unreadableDocument(input.lastPathComponent)
         }
-        progress(nil)
-        let chapters = PDFTextExtractor.chapters(of: document)
+        let chapters = try PDFTextExtractor.chapters(of: document, progress: progress)
         guard !chapters.isEmpty else { throw ConversionError.noTextLayer }
 
         switch target {

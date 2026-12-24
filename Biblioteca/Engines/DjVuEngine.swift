@@ -81,46 +81,64 @@ struct DjVuEngine: ConversionEngine {
         }
         let workspace = try TemporaryDirectory()
         defer { workspace.remove() }
-        let steps = Double(document.pageCount + 1)
+        let folder = workspace.url
 
-        var pages: [String] = []
-        var textScript = ""
-        for index in 0..<document.pageCount {
-            try Task.checkCancellation()
-            guard let page = document.page(at: index) else { continue }
-            let encoded = workspace.url.appendingPathComponent(String(format: "p%05d.djvu", index))
-            try await encode(page, to: encoded, with: encoder, in: workspace.url)
-            pages.append(encoded.path)
-            textScript += textLayer(of: page, number: pages.count)
-            progress(Double(index + 1) / steps)
+        // Pages are drawn one by one; encoding them is what runs side by side.
+        let encoded = try await PageWork.map(
+            pages: document.pageCount,
+            progress: { fraction in progress(fraction.map { $0 * Self.encodingShare }) }
+        ) { index -> DrawnPage? in
+            guard let page = document.page(at: index) else { return nil }
+            return try draw(page, to: folder.appendingPathComponent(String(format: "p%05d.%@", index, imageExtension)))
+        } work: { index, page in
+            let name = String(format: "p%05d.djvu", index)
+            try await encode(page.image, to: folder.appendingPathComponent(name), with: encoder)
+            return EncodedPage(name: name, size: page.size, lines: page.lines)
         }
-        try await ProcessRunner.run(djvm, arguments: ["-c", output.path] + pages)
+        let pages = encoded.sorted { $0.key < $1.key }.map(\.value)
 
-        if let djvused = tools.djvused, !textScript.isEmpty {
-            let script = workspace.url.appendingPathComponent("text.djvused")
-            try Data((textScript + "save\n").utf8).write(to: script)
-            try await ProcessRunner.run(djvused, arguments: ["-f", script.path, output.path])
+        // Bare names from inside the folder: thousands of full paths would not fit on a command line.
+        try await ProcessRunner.run(djvm, arguments: ["-c", output.path] + pages.map(\.name), workingDirectory: folder)
+
+        let script = pages.enumerated().filter { !$0.element.lines.isEmpty }.map { index, page in
+            DjVuTextLayer.script(page: index + 1, lines: page.lines, pageSize: page.size, dpi: dpi)
+        }.joined()
+        if let djvused = tools.djvused, !script.isEmpty {
+            let file = folder.appendingPathComponent("text.djvused")
+            try Data((script + "save\n").utf8).write(to: file)
+            try await ProcessRunner.run(djvused, arguments: ["-f", file.path, output.path])
         }
         progress(1)
     }
 
-    private func encode(_ page: PDFPage, to encoded: URL, with encoder: URL, in folder: URL) async throws {
-        let image = folder.appendingPathComponent("page.\(encoding == .blackAndWhite ? "pbm" : "ppm")")
-        defer { try? FileManager.default.removeItem(at: image) }
-        switch encoding {
-        case .blackAndWhite:
-            try PageRasterizer.writePBM(of: page, dpi: dpi, to: image)
-            try await ProcessRunner.run(encoder, arguments: ["-dpi", String(dpi), "-lossy", image.path, encoded.path])
-        case .color:
-            try PageRasterizer.writePPM(of: page, dpi: dpi, to: image)
-            try await ProcessRunner.run(encoder, arguments: ["-dpi", String(dpi), image.path, encoded.path])
-        }
+    /// Progress share of encoding the pages; bundling them takes the rest.
+    private static let encodingShare = 0.95
+
+    private struct DrawnPage: Sendable {
+        let image: URL
+        let size: CGSize
+        let lines: [TextLine]
     }
 
-    private func textLayer(of page: PDFPage, number: Int) -> String {
-        let lines = PDFTextExtractor.lines(of: page)
-        guard !lines.isEmpty else { return "" }
-        return DjVuTextLayer.script(page: number, lines: lines,
-                                    mediaBox: page.bounds(for: .mediaBox), dpi: dpi)
+    private struct EncodedPage: Sendable {
+        let name: String
+        let size: CGSize
+        let lines: [TextLine]
+    }
+
+    private var imageExtension: String { encoding == .blackAndWhite ? "pbm" : "ppm" }
+
+    private func draw(_ page: PDFPage, to image: URL) throws -> DrawnPage {
+        switch encoding {
+        case .blackAndWhite: try PageRasterizer.writePBM(of: page, dpi: dpi, to: image)
+        case .color: try PageRasterizer.writePPM(of: page, dpi: dpi, to: image)
+        }
+        return DrawnPage(image: image, size: SearchablePDF.displaySize(of: page), lines: PDFTextExtractor.lines(of: page))
+    }
+
+    private func encode(_ image: URL, to encoded: URL, with encoder: URL) async throws {
+        defer { try? FileManager.default.removeItem(at: image) }
+        let lossy = encoding == .blackAndWhite ? ["-lossy"] : []
+        try await ProcessRunner.run(encoder, arguments: ["-dpi", String(dpi)] + lossy + [image.path, encoded.path])
     }
 }
