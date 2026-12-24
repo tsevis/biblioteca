@@ -2,86 +2,52 @@ import AppKit
 import SwiftUI
 
 /// The splash screen: shown over the window at every launch and again from
-/// About biblioteca, as in Nino and Philon.
+/// About biblioteca, as in Zetesis.
 struct AboutView: View {
     let close: () -> Void
     @Environment(\.openURL) private var openURL
 
-    private static let titleSize: CGFloat = 36
-    private static let subtitleSize: CGFloat = 13
-    private static let artHeight: CGFloat = 220
-
-    /// Cap height of the title down to the subtitle's baseline, so the mark is
-    /// as tall as the two lines of type beside it.
-    private static let logoHeight: CGFloat = {
-        let title = NSFont.systemFont(ofSize: titleSize, weight: .semibold)
-        let subtitle = NSFont.systemFont(ofSize: subtitleSize)
-        let titleLine = title.ascender - title.descender
-        return titleLine + subtitle.ascender - (title.ascender - title.capHeight)
-    }()
+    private static let artHeight: CGFloat = 260
 
     var body: some View {
         VStack(spacing: 0) {
-            keyArt
-            Text(Self.about)
-                .font(.system(size: 12.5))
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 26)
-                .padding(.top, 20)
-            Spacer(minLength: 16)
-            footer
-        }
-        .frame(width: 640, height: 440)
-        .background(Color(nsColor: .windowBackgroundColor))
-    }
-
-    private var keyArt: some View {
-        ZStack(alignment: .bottomLeading) {
             Image(nsImage: Brand.splashArt)
                 .resizable()
                 .scaledToFill()
                 .frame(height: Self.artHeight)
                 .clipped()
-            // The photograph is light and busy behind the type, so the scrim
-            // starts a third of the way down and ends dark.
-            LinearGradient(stops: [.init(color: .black.opacity(0), location: 0.3),
-                                   .init(color: .black.opacity(0.75), location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-
-            HStack(alignment: .lastTextBaseline, spacing: 12) {
-                Image(nsImage: Brand.logo)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(height: Self.logoHeight)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(Brand.name)
-                        .font(.system(size: Self.titleSize, weight: .semibold))
-                        .tracking(-0.6)
-                    Text(Brand.tagline)
-                        .font(.system(size: Self.subtitleSize))
-                        .opacity(0.85)
-                }
-                Spacer()
-                Text(Brand.version)
-                    .font(.system(size: 11, weight: .medium))
-                    .monospacedDigit()
-                    .opacity(0.75)
-                    .fixedSize()
-            }
-            .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
-            .padding(.horizontal, 26)
-            .padding(.bottom, 18)
+                .accessibilityHidden(true)
+            title
+            Text(Self.about)
+                .font(.system(size: 12.5))
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 30)
+                .padding(.bottom, 18)
+            footer
         }
-        .frame(height: Self.artHeight)
+        .frame(width: 760)
+        .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    private var title: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            Text(Brand.name).font(Brand.serif(36, .bold)).foregroundStyle(Brand.accent)
+            Text(Brand.tagline).font(.system(size: 14)).foregroundStyle(.secondary)
+            Spacer()
+            Text(Brand.version).font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+        }
+        .padding(.horizontal, 30)
+        .padding(.top, 20)
+        .padding(.bottom, 12)
     }
 
     private var footer: some View {
         VStack(spacing: 0) {
             Divider()
             HStack(spacing: 14) {
+                Image(nsImage: Brand.logo).resizable().scaledToFit().frame(height: 20).accessibilityHidden(true)
                 Text("Created by Charis Tsevis, with the help of Claude Code.")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
@@ -91,7 +57,7 @@ struct AboutView: View {
                 Button("Continue", action: close)
                     .keyboardShortcut(.defaultAction)
             }
-            .padding(.horizontal, 26)
+            .padding(.horizontal, 30)
             .padding(.vertical, 14)
         }
         .background(.bar)
@@ -104,16 +70,11 @@ struct AboutView: View {
             .pointerStyle(.link)
     }
 
-    private static let about = """
-        Drop books on the window and choose what they should become. biblioteca \
-        reads PDF, EPUB, MOBI, DjVu, FB2, Word and more, writes PDF, EPUB, DjVu \
-        and text, and reads scanned pages with OCR. Everything it needs is inside \
-        the app: MuPDF, DjVuLibre, Tesseract and its own PDF reader, going \
-        through PDF when no single tool can do the whole journey.
-
-        Nothing leaves this machine. Originals are never changed or overwritten, \
-        and a conversion that fails leaves nothing half-written behind.
-        """
+    private static var about: String {
+        [String(localized: "Drop books on the window and choose what they should become. biblioteca reads PDF, EPUB, MOBI, DjVu, FB2, Word and more, writes PDF, EPUB, DjVu and text, and reads scanned pages with OCR. Everything it needs is inside the app: MuPDF, DjVuLibre, Tesseract and its own PDF reader."),
+         String(localized: "Nothing leaves this Mac. Originals are never changed or overwritten, and a conversion that fails leaves nothing half-written behind.")]
+            .joined(separator: "\n\n")
+    }
 }
 
 /// Blurs and disables the window's content while the splash screen is open.

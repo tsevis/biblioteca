@@ -2,6 +2,13 @@ import AppKit
 import SwiftUI
 
 @main
+enum Launch {
+    static func main() {
+        AppLanguage.applyDefault()
+        BibliotecaApp.main()
+    }
+}
+
 struct BibliotecaApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var settings: AppSettings
@@ -10,10 +17,13 @@ struct BibliotecaApp: App {
     @AppStorage("selectedTab") private var tab: MainTab = .convert
     /// The splash screen, shown at every launch and again from About biblioteca.
     @State private var isAboutPresented = true
+    @State private var settingsPage: SettingsPage?
+    @State private var covers: CoverDeskBox
 
     init() {
         let settings = AppSettings()
         _settings = State(initialValue: settings)
+        _covers = State(initialValue: CoverDeskBox(CoverDesk(tools: settings.tools)))
         _quick = State(initialValue: ConversionQueue(mode: .quick, settings: settings, preferences: Preferences()))
         _batch = State(initialValue: ConversionQueue(mode: .batch, settings: settings,
                                                      preferences: Preferences(prefix: "batch.")))
@@ -22,19 +32,31 @@ struct BibliotecaApp: App {
     var body: some Scene {
         Window("biblioteca", id: "main") {
             AboutPresentation(isPresented: isAboutPresented, dismiss: { isAboutPresented = false }) {
-                ContentView(quick: quick, batch: batch)
+                ContentView(quick: quick, batch: batch, settingsPage: $settingsPage)
             }
             .environment(settings)
-            .frame(minWidth: 720, minHeight: 540)
+            .environment(covers)
+            .tint(Brand.accent)
+            .frame(minWidth: 1040, minHeight: 620)
             .onAppear {
                 appDelegate.queue = quick
                 appDelegate.runningQueues = { [quick, batch].filter(\.isRunning) }
+                appDelegate.closeCovers = { [covers] in await covers.desk.close() }
             }
         }
+        .defaultSize(width: 1200, height: 780)
         .commands {
             // Replaces the standard About panel with the splash screen.
             CommandGroup(replacing: .appInfo) {
                 Button("About biblioteca") { isAboutPresented = true }
+            }
+            // Settings open in the main window, which the splash screen would hide.
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") {
+                    isAboutPresented = false
+                    settingsPage = .pages
+                }
+                .keyboardShortcut(",")
             }
             CommandGroup(replacing: .newItem) {
                 Button("Add Books or Folders…") {
@@ -43,11 +65,6 @@ struct BibliotecaApp: App {
                 }
                     .keyboardShortcut("o")
             }
-        }
-
-        Settings {
-            SettingsView()
-                .environment(settings)
         }
     }
 }
@@ -59,6 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let quitGrace = Duration.seconds(5)
 
     @MainActor var runningQueues: () -> [ConversionQueue] = { [] }
+    @MainActor var closeCovers: () async -> Void = {}
     @MainActor var queue: ConversionQueue? {
         didSet { flushPending() }
     }
@@ -79,9 +97,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// their scratch files behind.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let running = runningQueues()
-        guard !running.isEmpty else { return .terminateNow }
         running.forEach { $0.cancel() }
         let finished = Task {
+            await closeCovers()
             for queue in running { await queue.finishRunning() }
             guard !Task.isCancelled else { return }
             sender.reply(toApplicationShouldTerminate: true)

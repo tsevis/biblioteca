@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Batch tab's search: narrows a long list of books by name and folder.
+/// The search: narrows a long list of books by name and folder.
 enum BookSearch {
     /// Books whose name or folder contains every word of the query, ignoring case
     /// and accents ("σεφερης" finds "Σεφέρης"). An empty query keeps every book.

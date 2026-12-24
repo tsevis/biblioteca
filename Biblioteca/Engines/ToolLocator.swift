@@ -32,13 +32,13 @@ struct ToolLocator: Sendable {
 
     private static let catalogue: [(name: String, engine: EngineID, purpose: String, install: String)] = [
         ("mutool", .mupdf, "EPUB, MOBI, FB2, CBZ, XPS → PDF", "brew install mupdf-tools"),
-        ("ddjvu", .djvulibre, "DjVu → PDF", "brew install djvulibre"),
-        ("cjb2", .djvulibre, "PDF → DjVu, black & white pages", "brew install djvulibre"),
-        ("c44", .djvulibre, "PDF → DjVu, color pages", "brew install djvulibre"),
-        ("djvm", .djvulibre, "PDF → DjVu (bundler)", "brew install djvulibre"),
-        ("djvused", .djvulibre, "PDF → DjVu text layer (search)", "brew install djvulibre"),
-        ("djvutxt", .djvulibre, "DjVu → TXT", "brew install djvulibre"),
-        ("tesseract", .tesseract, "OCR for Greek, which Apple Vision cannot read",
+        ("ddjvu", .djvulibre, String(localized: "DjVu → PDF"), "brew install djvulibre"),
+        ("cjb2", .djvulibre, String(localized: "PDF → DjVu, black & white pages"), "brew install djvulibre"),
+        ("c44", .djvulibre, String(localized: "PDF → DjVu, color pages"), "brew install djvulibre"),
+        ("djvm", .djvulibre, String(localized: "PDF → DjVu (bundler)"), "brew install djvulibre"),
+        ("djvused", .djvulibre, String(localized: "PDF → DjVu text layer (search)"), "brew install djvulibre"),
+        ("djvutxt", .djvulibre, String(localized: "DjVu → TXT"), "brew install djvulibre"),
+        ("tesseract", .tesseract, String(localized: "OCR for Greek, which Apple Vision cannot read"),
          "brew install tesseract tesseract-lang"),
     ]
 

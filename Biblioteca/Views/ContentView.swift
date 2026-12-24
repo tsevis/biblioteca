@@ -1,101 +1,75 @@
 import SwiftUI
 
-/// The two ways of working, chosen in the toolbar.
-enum MainTab: String, CaseIterable, Identifiable {
-    case convert, batch
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .convert: "Convert"
-        case .batch: "Batch"
-        }
-    }
-}
-
+/// The layout of Zetesis: a sidebar, and the books on shelves or in a list with the chosen one beside them.
 struct ContentView: View {
     let quick: ConversionQueue
     let batch: ConversionQueue
+    @Binding var settingsPage: SettingsPage?
     @AppStorage("selectedTab") private var tab: MainTab = .convert
+    @State private var group = BookGroup.all
 
     var body: some View {
-        QueueView()
-            .environment(tab == .convert ? quick : batch)
-            .id(tab)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker("Mode", selection: $tab) {
-                        ForEach(MainTab.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .help("Convert: quick conversions. Batch: whole folders into one output folder.")
-                }
+        if let page = settingsPage {
+            SettingsView(page: page) { settingsPage = $0 }
+        } else {
+            NavigationSplitView {
+                SidebarView(quick: quick, batch: batch, choice: choice) { settingsPage = .pages }
+                    .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 280)
+            } detail: {
+                QueueView(group: group)
+                    .environment(tab == .convert ? quick : batch)
+                    .id(tab)
+                    .navigationTitle(tab.title)
             }
+        }
+    }
+
+    private var choice: Binding<SidebarChoice> {
+        Binding { SidebarChoice(tab: tab, group: group) } set: { (tab, group) = ($0.tab, $0.group) }
     }
 }
 
-/// One tab: its list of books (or the drop area when empty) and its bottom bar.
+/// One list: its books, or the first page when it has none, over its bar.
 private struct QueueView: View {
     @Environment(ConversionQueue.self) private var queue
+    let group: BookGroup
+    @AppStorage("showsShelves") private var showsShelves = true
     @State private var selection = Set<ConversionJob.ID>()
     @State private var isTargeted = false
     @State private var isConfirmingClear = false
+    @State private var edited: ConversionJob?
 
     var body: some View {
+        @Bindable var queue = queue
+        let shown = queue.visibleJobs.filter(group.contains)
         VStack(spacing: 0) {
             if queue.jobs.isEmpty {
-                EmptyQueueView(mode: queue.mode, isTargeted: isTargeted) {
+                WelcomeView(mode: queue.mode, isTargeted: isTargeted, isScanning: queue.isScanning) {
                     FilePanels.chooseBooks { queue.add($0) }
                 }
             } else {
-                if queue.mode == .batch {
-                    BatchSearchField()
-                    Divider()
-                }
-                List(queue.visibleJobs, selection: $selection) { job in
-                    JobRowView(job: job)
-                }
-                .onDeleteCommand { queue.remove(selection) }
-                .overlay {
-                    if queue.visibleJobs.isEmpty {
-                        ContentUnavailableView.search(text: queue.searchText)
+                HStack(spacing: 0) {
+                    books(shown)
+                        .overlay { emptyMessage(isEmpty: shown.isEmpty) }
+                        .overlay { if isTargeted { dropFrame } }
+                    if selection.count == 1, let job = shown.first(where: { selection.contains($0.id) }) {
+                        Divider()
+                        BookDetailView(job: job, edit: { edited = job }, close: { selection = [] })
                     }
                 }
+                ConversionBar()
             }
-            Divider()
-            ConversionBar()
         }
+        .navigationSubtitle(subtitle(shown.count))
+        .searchable(text: $queue.searchText, placement: .toolbar, prompt: "Search books and folders")
         .dropDestination(for: URL.self) { urls, _ in
             queue.add(urls)
             return !urls.isEmpty
         } isTargeted: { isTargeted = $0 }
-        .toolbar {
-            ToolbarItemGroup {
-                Button {
-                    FilePanels.chooseBooks { queue.add($0) }
-                } label: {
-                    Label("Add Books or Folders", systemImage: "plus")
-                }
-                Button {
-                    queue.clearFinished()
-                } label: {
-                    Label("Clear Finished", systemImage: "checkmark.circle.badge.xmark")
-                }
-                .disabled(queue.doneCount == 0)
-                Button {
-                    isConfirmingClear = true
-                } label: {
-                    Label("Clear All", systemImage: "trash")
-                }
-                .keyboardShortcut(.delete, modifiers: [.command, .shift])
-                .help(queue.isRunning ? "Stop converting to clear the list" : "Remove every book from the list")
-                .disabled(queue.jobs.isEmpty || queue.isRunning)
-            }
-        }
-        .confirmationDialog("Remove all \(queue.jobs.count) books from the list?",
-                            isPresented: $isConfirmingClear) {
+        .sheet(item: $edited) { MetadataEditor(job: $0) }
+        .toolbar { toolbar }
+        .onChange(of: group) { selection = [] }
+        .confirmationDialog("Remove all \(queue.jobs.count) books from the list?", isPresented: $isConfirmingClear) {
             Button("Clear All", role: .destructive) {
                 queue.clearAll()
                 selection = []
@@ -104,60 +78,63 @@ private struct QueueView: View {
             Text("The books themselves and anything already converted stay where they are.")
         }
     }
-}
 
-/// The empty tab: a drop target that is also one big button for choosing books.
-private struct EmptyQueueView: View {
-    let mode: ConversionQueue.Mode
-    let isTargeted: Bool
-    let chooseBooks: () -> Void
-    @State private var isHovering = false
-
-    private var isHighlighted: Bool { isTargeted || isHovering }
-
-    var body: some View {
-        Button(action: chooseBooks) {
-            VStack(spacing: 14) {
-                Image(systemName: mode == .batch ? "folder" : "books.vertical")
-                    .font(.system(size: 56, weight: .light))
-                    .foregroundStyle(isHighlighted ? Color.accentColor : .secondary)
-                Text("Drop books or folders here")
-                    .font(.title2.weight(.medium))
-                Text("or click to choose them")
-                    .font(.callout)
-                    .foregroundStyle(isHighlighted ? Color.accentColor : .secondary)
-                Text(detail)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 6)
+    @ViewBuilder
+    private func books(_ shown: [ConversionJob]) -> some View {
+        if showsShelves {
+            ShelfView(jobs: shown, selection: $selection, edit: { edited = $0 }, remove: queue.remove)
+        } else {
+            List(shown, selection: $selection) { job in
+                JobRowView(job: job) { edited = job }
             }
-            .padding(.horizontal, 40)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background {
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(isHighlighted ? Color.accentColor.opacity(0.06) : .clear)
-                    .strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
-                    .foregroundStyle(isHighlighted ? Color.accentColor : Color.secondary.opacity(0.35))
-                    .padding(20)
-            }
-            // The whole area answers clicks, not only the text and the symbol.
-            .contentShape(Rectangle().inset(by: 20))
+            .onDeleteCommand { queue.remove(selection) }
         }
-        .buttonStyle(.plain)
-        .pointerStyle(.link)
-        .onHover { isHovering = $0 }
-        .accessibilityLabel("Add Books or Folders")
-        .accessibilityHint("Opens a panel for choosing books or folders, or drop them here")
     }
 
-    private var detail: String {
-        switch mode {
-        case .quick:
-            "PDF, EPUB, MOBI, DjVu, FB2, CBZ, XPS, HTML, TXT, DOCX, RTF — folders are searched for books."
-        case .batch:
-            "Every book in the folders and their subfolders is converted into one output folder, "
-                + "keeping the same folder structure."
+    @ViewBuilder
+    private func emptyMessage(isEmpty: Bool) -> some View {
+        if isEmpty {
+            if queue.visibleJobs.isEmpty {
+                ContentUnavailableView.search(text: queue.searchText)
+            } else {
+                ContentUnavailableView("No Books Here", systemImage: group.systemImage)
+            }
+        }
+    }
+
+    private var dropFrame: some View {
+        RoundedRectangle(cornerRadius: 10).strokeBorder(Brand.accent, lineWidth: 3).padding(4).allowsHitTesting(false)
+    }
+
+    private func subtitle(_ shown: Int) -> String {
+        let total = queue.jobs.count
+        guard total > 0 else { return "" }
+        return shown == total ? String(localized: "\(total) books") : String(localized: "\(shown) of \(total)")
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            Picker("View", selection: $showsShelves) {
+                Label("List", systemImage: "list.bullet").tag(false)
+                Label("Shelves", systemImage: "books.vertical").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .help("Show the books as a list or on shelves")
+
+            Button("Add Books or Folders", systemImage: "plus") {
+                FilePanels.chooseBooks { queue.add($0) }
+            }
+            .help("Add books or folders")
+
+            Button("Clear Finished", systemImage: "checkmark.circle.badge.xmark") { queue.clearFinished() }
+                .help("Take the converted books off the list")
+                .disabled(queue.doneCount == 0)
+
+            Button("Clear All", systemImage: "trash") { isConfirmingClear = true }
+                .keyboardShortcut(.delete, modifiers: [.command, .shift])
+                .help(queue.isRunning ? "Stop converting to clear the list" : "Remove every book from the list")
+                .disabled(queue.jobs.isEmpty || queue.isRunning)
         }
     }
 }

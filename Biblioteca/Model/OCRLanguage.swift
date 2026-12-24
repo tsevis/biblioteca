@@ -8,14 +8,14 @@ enum OCRLanguage: String, CaseIterable, Identifiable, Sendable {
 
     var displayName: String {
         switch self {
-        case .greek: "Greek"
-        case .polytonicGreek: "Greek (polytonic)"
-        case .english: "English"
-        case .french: "French"
-        case .german: "German"
-        case .italian: "Italian"
-        case .spanish: "Spanish"
-        case .portuguese: "Portuguese"
+        case .greek: String(localized: "Greek")
+        case .polytonicGreek: String(localized: "Greek (polytonic)")
+        case .english: String(localized: "English")
+        case .french: String(localized: "French")
+        case .german: String(localized: "German")
+        case .italian: String(localized: "Italian")
+        case .spanish: String(localized: "Spanish")
+        case .portuguese: String(localized: "Portuguese")
         }
     }
 

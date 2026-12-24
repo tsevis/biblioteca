@@ -12,8 +12,8 @@ enum DjVuEncoding: String, CaseIterable, Identifiable, Sendable {
 
     var displayName: String {
         switch self {
-        case .blackAndWhite: "Black & white (text)"
-        case .color: "Color (images)"
+        case .blackAndWhite: String(localized: "Black & white (text)")
+        case .color: String(localized: "Color (images)")
         }
     }
 }

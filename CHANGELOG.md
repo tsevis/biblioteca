@@ -1,7 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-25
 
+- A new look, in the manner of Zetesis and AnaZetesis. The books stand on
+  shelves with their covers facing out: the first page of a PDF, EPUB, MOBI,
+  DjVu, FB2, CBZ or XPS, a chosen cover, or a cloth binding with the title.
+  The list is still there, one click away in the toolbar.
+- A sidebar holds Convert and Batch, each with its books to convert, done
+  and not converted. A chosen book opens beside the shelves with its route,
+  its state and, when it failed, the reason.
+- The interface speaks English, Greek, Italian, German, French, Spanish,
+  Portuguese, Dutch and Ukrainian: English at first, the others from
+  Settings → Language.
+- Settings open in the main window. Search works in Convert too, and the
+  Convert button says how many books it will take on.
 - OCR reads several pages at once, and PDF → DjVu encodes several at once.
   Pages that claim to be poster-sized, as scans saved at one point per pixel
   do, are no longer rendered larger than an A2 page at 300 dpi for OCR.

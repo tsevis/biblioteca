@@ -6,26 +6,30 @@ A native macOS app that converts books between **PDF, EPUB, MOBI, DjVu,
 FB2** and more. Everything it needs is inside the app: nothing to install. Drop books on the window, choose what they should become, and
 press Convert.
 
-**Version 0.3.2.** SwiftUI, macOS 15 or later. See [CHANGELOG.md](CHANGELOG.md).
+**Version 0.4.0.** SwiftUI, macOS 15 or later. See [CHANGELOG.md](CHANGELOG.md).
+The interface is in English, Greek, Italian, German, French, Spanish, Portuguese,
+Dutch and Ukrainian: English at first, the others from Settings.
 
 <p align="center">
-  <img src="documents/screenshot-batch.png" width="49%" alt="The Batch tab: four PDF papers queued for EPUB with OCR, each showing its route, with Desktop as the output folder.">
-  <img src="documents/screenshot-welcome.png" width="49%" alt="The welcome screen: the biblioteca name over a photo of a bookshelf, with version 0.3.0 and a short description.">
+  <img src="documents/screenshot-shelves.png" width="49%" alt="Books on shelves with their covers facing out, one of them chosen and open beside the shelves, and the bar for the target format and output folder below.">
+  <img src="documents/screenshot-first.png" width="49%" alt="The empty Convert page: a shelf of old books along the top and a large area for dropping books.">
 </p>
 
 ---
 
 ## What it does
 
-- **Two tabs.** *Convert* is for everyday conversions: drop books or folders
-  on the window or the Dock icon, click the empty window to choose them, use
+- **Two lists, side by side in the sidebar.** *Convert* is for everyday conversions: drop books or folders
+  on the window or the Dock icon, click the empty page to choose them, use
   *Open With* in Finder, or press ⌘O. *Batch* is for whole libraries: add
   books and folders, and every book in them and their subfolders is
   converted into one output folder that keeps the same folder structure.
   Books already converted by an earlier run, and books already in the target
-  format, are skipped. A search field above the Batch list narrows it by
-  name and folder, and Convert then takes only the books shown. Each book
-  shows its route
+  format, are skipped. Searching narrows a list by name and folder, and
+  Convert then takes only the books found.
+- **Books on shelves.** Every book stands with its first page, or a cover you
+  choose, facing out; a plain list is one click away. A chosen book opens
+  beside the others with its route
   (e.g. `DjVu → EPUB · DjVuLibre → built in`), its progress and its result.
 - **Never touches the originals.** Results go beside each original or into a
   folder you choose. An existing file is never overwritten: the new one becomes
@@ -54,7 +58,7 @@ press Convert.
 ## Engines
 
 Reads PDF, EPUB, MOBI, DjVu, FB2, CBZ, XPS, HTML, TXT, DOCX and RTF; writes
-PDF, EPUB, DjVu and TXT. AZW3 is not supported. Settings → Engines lists the
+PDF, EPUB, DjVu and TXT. AZW3 is not supported. Settings → Converters lists the
 tools; all of them come inside the app. When several engines can do a job,
 the one higher in this table wins.
 
@@ -79,7 +83,8 @@ else must come with an offer of those tools' source code.
 - **DjVu resolution**: 150 to 600 dpi.
 - **Language of scans** for OCR, which picks the recogniser. Greek is read
   together with English, since Greek books often quote it. *OCR scans* itself
-  is switched on per tab, beside Convert.
+  is switched on for each list, beside Convert.
+- **Language** of the interface, seen after biblioteca opens again.
 
 ## Limits
 
@@ -157,7 +162,7 @@ python3 Scripts/make-icon.py
 | `Biblioteca/Engines` | The converters, the route planner, process running |
 | `Biblioteca/Engines/OCR` | Recognisers, searchable PDF, DjVu text from scans |
 | `Biblioteca/Services` | The conversion queue and saved preferences |
-| `Biblioteca/Views` | Window, splash screen, settings, the TVD mark |
+| `Biblioteca/Views` | Sidebar, shelves, list, splash screen, settings, the TVD mark |
 | `Biblioteca/Resources` | Icon, splash art, logo, Info.plist |
 | `BibliotecaTests` | Swift Testing suites |
 | `Scripts` | Icon and artwork generator, tool bundling, signing and notarizing |
