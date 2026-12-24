@@ -6,7 +6,7 @@ A native macOS app that converts books between **PDF, EPUB, MOBI, DjVu,
 FB2** and more. Everything it needs is inside the app: nothing to install. Drop books on the window, choose what they should become, and
 press Convert.
 
-**Version 0.4.0.** SwiftUI. See [CHANGELOG.md](CHANGELOG.md).
+**Version 0.4.0.** SwiftUI. Free and open source under the [MIT License](LICENSE). See [CHANGELOG.md](CHANGELOG.md).
 The interface is in English, Greek, Italian, German, French, Spanish, Portuguese,
 Dutch and Ukrainian: English at first, the others from Settings.
 
@@ -174,6 +174,12 @@ python3 Scripts/make-icon.py
 | `Biblioteca/Resources` | Icon, splash art, logo, Info.plist |
 | `BibliotecaTests` | Swift Testing suites |
 | `Scripts` | Icon and artwork generator, tool bundling, signing and notarizing |
+
+## Licence
+
+The code is released under the [MIT License](LICENSE). The name biblioteca and its icon are not covered by it: a
+modified version should go by another name and icon. MuPDF, DjVuLibre and Tesseract, which come inside the app, keep
+their own licences, listed under [Engines](#engines).
 
 ---
 
