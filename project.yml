@@ -1,5 +1,6 @@
 name: Biblioteca
 options:
+  developmentLanguage: en
   bundleIdPrefix: com.tsevis
   deploymentTarget:
     macOS: "15.0"
@@ -28,12 +29,16 @@ targets:
         PRODUCT_NAME: biblioteca
         PRODUCT_BUNDLE_IDENTIFIER: com.tsevis.biblioteca
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        DEVELOPMENT_LANGUAGE: en
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: biblioteca
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         INFOPLIST_KEY_NSHumanReadableCopyright: "© 2026 Charis Tsevis"
-        MARKETING_VERSION: "0.3.2"
-        CURRENT_PROJECT_VERSION: "5"
+        MARKETING_VERSION: "0.4.0"
+        CURRENT_PROJECT_VERSION: "6"
         ENABLE_HARDENED_RUNTIME: NO
         ENABLE_APP_SANDBOX: NO
         # The bundling phase reads the tools from Homebrew, outside the project.
