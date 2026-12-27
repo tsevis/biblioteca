@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.2 — unreleased
+## 0.4.2 — 2026-12-27
 
 - A new icon, one of a family with Zetesis and AnaZetesis: a β with a book
   leaning on it, on green.
