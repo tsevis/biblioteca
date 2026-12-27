@@ -79,7 +79,10 @@ the one higher in this table wins.
 | Tesseract (`tesseract`) | Apache 2 | OCR in Greek, monotonic and polytonic |
 
 Because MuPDF is AGPL and DjVuLibre GPL, a copy of biblioteca given to anyone
-else must come with an offer of those tools' source code.
+else must come with an offer of those tools' source code. Settings → Licences
+makes it: every tool and library inside, with its version, the text of its
+licence and a link to the source code of that version. The build writes the
+list, and stops at a library whose licence it does not know.
 
 ## Settings
 
@@ -93,6 +96,7 @@ else must come with an offer of those tools' source code.
   together with English, since Greek books often quote it. *OCR scans* itself
   is switched on for each list, beside Convert.
 - **Language** of the interface, seen after biblioteca opens again.
+- **Licences** of biblioteca and of everything inside it.
 
 ## Limits
 

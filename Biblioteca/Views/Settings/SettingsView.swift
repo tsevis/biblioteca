@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsPage: CaseIterable, Hashable {
-    case pages, scans, converters, language
+    case pages, scans, converters, language, licences
 
     var icon: String {
         switch self {
@@ -9,6 +9,7 @@ enum SettingsPage: CaseIterable, Hashable {
         case .scans: "text.viewfinder"
         case .converters: "shippingbox"
         case .language: "globe"
+        case .licences: "text.book.closed"
         }
     }
 
@@ -18,6 +19,7 @@ enum SettingsPage: CaseIterable, Hashable {
         case .scans: String(localized: "Scanned Books")
         case .converters: String(localized: "Converters")
         case .language: String(localized: "Language")
+        case .licences: String(localized: "Licences")
         }
     }
 }
@@ -40,6 +42,7 @@ struct SettingsView: View {
                         case .scans: ScanSettings()
                         case .converters: ConverterSettings()
                         case .language: LanguageSettings()
+                        case .licences: LicenceSettings()
                         }
                     }
                     .frame(maxWidth: 680, alignment: .leading)
