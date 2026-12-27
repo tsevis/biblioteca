@@ -92,8 +92,8 @@ struct DjVuEngine: ConversionEngine {
             return try draw(page, to: folder.appendingPathComponent(String(format: "p%05d.%@", index, imageExtension)))
         } work: { index, page in
             let name = String(format: "p%05d.djvu", index)
-            try await encode(page.image, to: folder.appendingPathComponent(name), with: encoder)
-            return EncodedPage(name: name, size: page.size, lines: page.lines)
+            try await encode(page.image, dpi: page.dpi, to: folder.appendingPathComponent(name), with: encoder)
+            return EncodedPage(name: name, dpi: page.dpi, size: page.size, lines: page.lines)
         }
         let pages = encoded.sorted { $0.key < $1.key }.map(\.value)
 
@@ -101,7 +101,7 @@ struct DjVuEngine: ConversionEngine {
         try await ProcessRunner.run(djvm, arguments: ["-c", output.path] + pages.map(\.name), workingDirectory: folder)
 
         let script = pages.enumerated().filter { !$0.element.lines.isEmpty }.map { index, page in
-            DjVuTextLayer.script(page: index + 1, lines: page.lines, pageSize: page.size, dpi: dpi)
+            DjVuTextLayer.script(page: index + 1, lines: page.lines, pageSize: page.size, dpi: page.dpi)
         }.joined()
         if let djvused = tools.djvused, !script.isEmpty {
             let file = folder.appendingPathComponent("text.djvused")
@@ -116,12 +116,14 @@ struct DjVuEngine: ConversionEngine {
 
     private struct DrawnPage: Sendable {
         let image: URL
+        let dpi: Int
         let size: CGSize
         let lines: [TextLine]
     }
 
     private struct EncodedPage: Sendable {
         let name: String
+        let dpi: Int
         let size: CGSize
         let lines: [TextLine]
     }
@@ -129,14 +131,16 @@ struct DjVuEngine: ConversionEngine {
     private var imageExtension: String { encoding == .blackAndWhite ? "pbm" : "ppm" }
 
     private func draw(_ page: PDFPage, to image: URL) throws -> DrawnPage {
+        let dpi = PageRasterizer.dpi(for: page, wanted: dpi)
         switch encoding {
         case .blackAndWhite: try PageRasterizer.writePBM(of: page, dpi: dpi, to: image)
         case .color: try PageRasterizer.writePPM(of: page, dpi: dpi, to: image)
         }
-        return DrawnPage(image: image, size: SearchablePDF.displaySize(of: page), lines: PDFTextExtractor.lines(of: page))
+        return DrawnPage(image: image, dpi: dpi, size: SearchablePDF.displaySize(of: page),
+                         lines: PDFTextExtractor.lines(of: page))
     }
 
-    private func encode(_ image: URL, to encoded: URL, with encoder: URL) async throws {
+    private func encode(_ image: URL, dpi: Int, to encoded: URL, with encoder: URL) async throws {
         defer { try? FileManager.default.removeItem(at: image) }
         let lossy = encoding == .blackAndWhite ? ["-lossy"] : []
         try await ProcessRunner.run(encoder, arguments: ["-dpi", String(dpi)] + lossy + [image.path, encoded.path])

@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""Draws biblioteca's application icon and crops the splash-screen key art.
+"""Draws biblioteca's application icon.
 
 The icon is a shelf of book spines on deep ink blue, the last volume leaning
-on the rest: a library, which is what the name says. The banner across the top
-of the splash screen is a band of a real bookshelf, documents/bookshelf.jpg.
+on the rest: a library, which is what the name says. The shelf of the splash
+screen is made in Blender, by Scripts/art.
 
     python3 Scripts/make-icon.py
 
 Writes:
     Biblioteca/Resources/Assets.xcassets/AppIcon.appiconset
-    Biblioteca/Resources/SplashArt.jpg
     documents/icon.png
 """
 
@@ -22,8 +21,6 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 ICONSET = ROOT / "Biblioteca/Resources/Assets.xcassets/AppIcon.appiconset"
-SPLASH = ROOT / "Biblioteca/Resources/SplashArt.jpg"
-PHOTO = ROOT / "documents/bookshelf.jpg"
 PREVIEW = ROOT / "documents/icon.png"
 
 # PIL does not anti-alias polygons, so everything is drawn large and reduced.
@@ -129,18 +126,6 @@ def icon(size: int = CANVAS) -> Image.Image:
     return canvas.resize((size, size), Image.LANCZOS)
 
 
-def splash(width: int = 1280, height: int = 440, centre: float = 0.55) -> Image.Image:
-    """A band across the bookshelf photograph, at the splash banner's proportions.
-
-    `centre` is where the band sits, as a share of the photo's height: low
-    enough to keep the titles on the spines, high enough to keep their tops.
-    """
-    photo = Image.open(PHOTO).convert("RGB")
-    band = round(photo.width * height / width)
-    top = min(max(0, round(photo.height * centre - band / 2)), photo.height - band)
-    return photo.crop((0, top, photo.width, top + band)).resize((width, height), Image.LANCZOS)
-
-
 def write_iconset() -> None:
     ICONSET.mkdir(parents=True, exist_ok=True)
     master = icon(CANVAS)
@@ -160,5 +145,4 @@ def write_iconset() -> None:
 
 if __name__ == "__main__":
     write_iconset()
-    splash().save(SPLASH, quality=88, optimize=True)
-    print(f"wrote {ICONSET.relative_to(ROOT)}, {SPLASH.relative_to(ROOT)}, {PREVIEW.relative_to(ROOT)}")
+    print(f"wrote {ICONSET.relative_to(ROOT)}, {PREVIEW.relative_to(ROOT)}")

@@ -59,7 +59,8 @@ enum EPUBWriter {
             "    <item id=\"c\($0)\" href=\"\(chapterFile($0))\" media-type=\"application/xhtml+xml\"/>"
         }.joined(separator: "\n")
         let spine = indices.map { "    <itemref idref=\"c\($0)\"/>" }.joined(separator: "\n")
-        let creator = author.map { "\n    <dc:creator>\(escape($0))</dc:creator>" } ?? ""
+        let name = author?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let creator = name.isEmpty ? "" : "\n    <dc:creator>\(escape(name))</dc:creator>"
         let modified = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(
             of: #"\.\d+"#, with: "", options: .regularExpression)
         return """

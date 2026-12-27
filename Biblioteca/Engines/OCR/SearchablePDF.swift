@@ -80,15 +80,31 @@ enum SearchablePDF {
 
     /// A Core Graphics context writes pages only, so the table of contents is
     /// rebuilt on the new pages, which keep the same order.
+    ///
+    /// The pages go into a new document: PDFKit leaves a table of contents out,
+    /// without an error, when it is added to a document that was opened from a
+    /// file. They are read from that file while saving, so the result is written beside it.
     private static func copyOutline(of original: PDFDocument, into url: URL) throws {
         guard let outline = original.outlineRoot, outline.numberOfChildren > 0 else { return }
-        guard let rewritten = PDFDocument(url: url) else {
+        guard let written = PDFDocument(url: url) else {
             throw ConversionError.unreadableDocument(url.lastPathComponent)
         }
-        rewritten.outlineRoot = copy(outline, from: original, to: rewritten)
-        guard rewritten.write(to: url) else {
+        let bound = PDFDocument()
+        for index in 0..<written.pageCount {
+            guard let page = written.page(at: index)?.copy() as? PDFPage else {
+                throw ConversionError.unreadableDocument(url.lastPathComponent)
+            }
+            bound.insert(page, at: index)
+        }
+        bound.documentAttributes = written.documentAttributes
+        bound.outlineRoot = copy(outline, from: original, to: bound)
+
+        let staged = url.deletingLastPathComponent().appendingPathComponent(".outline-\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: staged) }
+        guard bound.write(to: staged) else {
             throw ConversionError.outputMissing(url.lastPathComponent)
         }
+        _ = try FileManager.default.replaceItemAt(url, withItemAt: staged)
     }
 
     private static func copy(_ node: PDFOutline, from original: PDFDocument, to target: PDFDocument) -> PDFOutline {

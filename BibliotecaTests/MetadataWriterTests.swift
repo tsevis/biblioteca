@@ -61,6 +61,38 @@ struct MetadataWriterTests {
         #expect(files.contains { $0.hasSuffix("cover.png") })
     }
 
+    @Test("A HEIC or TIFF cover becomes a JPEG, which every EPUB reader can show")
+    func convertsUnreadableCovers() async throws {
+        let workspace = try TemporaryDirectory()
+        defer { workspace.remove() }
+        let epub = workspace.url.appendingPathComponent("book.epub")
+        try await EPUBWriter.write(title: "Α", author: nil, language: "el",
+                                   chapters: [EPUBChapter(title: "Α", paragraphs: ["Κείμενο."])], to: epub)
+        let cover = workspace.url.appendingPathComponent("photo.tiff")
+        try #require(NSImage(data: Self.redSquarePNG())?.tiffRepresentation).write(to: cover)
+
+        try await MetadataWriter().apply(BookMetadata(cover: cover), to: epub, format: .epub)
+
+        let folder = workspace.url.appendingPathComponent("out", isDirectory: true)
+        try await ProcessRunner.run(URL(fileURLWithPath: "/usr/bin/unzip"), arguments: ["-q", epub.path, "-d", folder.path])
+        let made = try Data(contentsOf: folder.appendingPathComponent("OEBPS/biblioteca-cover.jpg"))
+        #expect(made.starts(with: [0xFF, 0xD8, 0xFF]))
+        let opf = try String(contentsOf: folder.appendingPathComponent("OEBPS/content.opf"), encoding: .utf8)
+        #expect(opf.contains("image/jpeg") && !opf.contains("tiff"))
+    }
+
+    @Test("A book whose author is blank gets no empty creator, which EPUB forbids")
+    func blankAuthorIsLeftOut() async throws {
+        let workspace = try TemporaryDirectory()
+        defer { workspace.remove() }
+        let epub = workspace.url.appendingPathComponent("book.epub")
+        try await EPUBWriter.write(title: "Α", author: " ", language: "el",
+                                   chapters: [EPUBChapter(title: "Α", paragraphs: ["Κείμενο."])], to: epub)
+        let opf = try await ProcessRunner.lines(of: URL(fileURLWithPath: "/usr/bin/unzip"),
+                                                arguments: ["-p", epub.path, "OEBPS/content.opf"])
+        #expect(!opf.contains { $0.contains("dc:creator") })
+    }
+
     private static func redSquarePNG() throws -> Data {
         let image = NSImage(size: NSSize(width: 60, height: 90), flipped: false) { rect in
             NSColor.red.setFill()

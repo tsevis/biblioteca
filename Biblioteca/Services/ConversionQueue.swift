@@ -252,7 +252,7 @@ final class ConversionQueue {
         } catch ConversionError.alreadySearchable {
             update(id, .skipped(String(localized: "Already searchable")))
         } catch {
-            Self.log.error("Converting \(job.source.path, privacy: .public) failed: \(error, privacy: .public)")
+            Self.log.error("Converting \(job.source.path, privacy: .private) failed: \(error, privacy: .private)")
             update(id, Task.isCancelled ? .cancelled : .failed(error.localizedDescription))
         }
     }

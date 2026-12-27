@@ -172,7 +172,9 @@ enum PDFTextExtractor {
             let pageIndex = document.index(for: page)
             // A bookmark may point at a page the document does not have.
             guard (0..<document.pageCount).contains(pageIndex) else { return nil }
-            return (child.label ?? "Chapter \(index + 1)", pageIndex)
+            // EPUB forbids a chapter without a name in its table of contents.
+            let label = child.label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return (label.isEmpty ? "Chapter \(index + 1)" : label, pageIndex)
         }
         // Bookmarks on the same page share one chapter, so its text is not repeated.
         let ordered = Dictionary(grouping: entries, by: \.first)

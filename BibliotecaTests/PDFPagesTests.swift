@@ -44,6 +44,54 @@ struct PDFPagesTests {
                              EPUBChapter(title: "Chapter 2", paragraphs: ["Text of page 2"])])
     }
 
+    @Test("Recognising a scan keeps its table of contents, title and text")
+    func searchableCopyKeepsBookmarks() throws {
+        let workspace = try TemporaryDirectory()
+        defer { workspace.remove() }
+        let output = workspace.url.appendingPathComponent("searchable.pdf")
+        let document = try makePDF(widths: [400, 400]) { _ in nil }
+        document.documentAttributes = [PDFDocumentAttribute.titleAttribute: "Οδύσσεια"]
+        let root = PDFOutline(), part = PDFOutline(), chapter = PDFOutline()
+        part.label = "Μέρος Α"
+        chapter.label = "Κεφάλαιο 1"
+        chapter.destination = PDFDestination(page: try #require(document.page(at: 1)), at: CGPoint(x: 0, y: 600))
+        part.insertChild(chapter, at: 0)
+        root.insertChild(part, at: 0)
+        document.outlineRoot = root
+
+        let line = TextLine(text: "Recognised", frame: CGRect(x: 40, y: 500, width: 200, height: 16))
+        try SearchablePDF.write(document, adding: [1: [line]], to: output)
+
+        let result = try #require(PDFDocument(url: output))
+        let kept = try #require(result.outlineRoot?.child(at: 0))
+        #expect(kept.label == "Μέρος Α")
+        #expect(kept.child(at: 0)?.label == "Κεφάλαιο 1")
+        #expect(kept.child(at: 0)?.destination?.page.map(result.index(for:)) == 1)
+        #expect(result.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String == "Οδύσσεια")
+        #expect(result.page(at: 1)?.string?.contains("Recognised") == true)
+    }
+
+    @Test("A bookmark without a name still names its chapter")
+    func namelessBookmark() throws {
+        let document = try makePDF(widths: [400]) { _ in "Some text" }
+        let root = PDFOutline(), node = PDFOutline()
+        node.label = " "
+        node.destination = PDFDestination(page: try #require(document.page(at: 0)), at: .zero)
+        root.insertChild(node, at: 0)
+        document.outlineRoot = root
+        #expect(try PDFTextExtractor.chapters(of: document).map(\.title) == ["Chapter 1"])
+    }
+
+    @Test("A poster-sized page is drawn for DjVu at a resolution that fits in memory; a book page is not touched")
+    func hugePagesLowerTheirResolution() {
+        let poster = PDFPage(), book = PDFPage()
+        poster.setBounds(CGRect(x: 0, y: 0, width: 14_400, height: 14_400), for: .mediaBox)
+        book.setBounds(CGRect(x: 0, y: 0, width: 595, height: 842), for: .mediaBox)
+        let dpi = PageRasterizer.dpi(for: poster, wanted: 600)
+        #expect(dpi >= 25 && dpi <= 45)
+        #expect(PageRasterizer.dpi(for: book, wanted: 600) == 600)
+    }
+
     @Test("Lines on a turned page sit where the reader sees them")
     func rotatedPageLines() throws {
         let document = try makePDF(widths: [400]) { _ in "Turned text" }
