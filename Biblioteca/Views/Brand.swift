@@ -12,7 +12,7 @@ enum Brand {
     /// silently blank asset lookup somewhere in a view.
     static let logo = resource("TVDLogo", "pdf")
     static let splashArt = resource("SplashArt", "jpg")
-    /// Books on a shelf, along the top of the first page and of Settings; from Zetesis.
+    /// Books on a shelf, along the top of the first page and of Settings; made with Scripts/art.
     static let shelfArt = resource("ShelfArt", "jpg")
     static let accent = Color("AccentColor")
     /// The same dark green in dark windows too, under white letters.

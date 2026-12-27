@@ -155,11 +155,15 @@ test run never launches the app or opens a window.
 xcodebuild test -project Biblioteca.xcodeproj -scheme Biblioteca -destination 'platform=macOS' -derivedDataPath build/DerivedData
 ```
 
-The icon is drawn, and the splash-screen banner cropped from
-`documents/bookshelf.jpg`, by `Scripts/make-icon.py` (Python 3 with Pillow):
+The icon is drawn by `Scripts/make-icon.py` (Python 3 with Pillow). The shelf of the splash screen, and the longer one
+along the first page and Settings, are made in Blender by `Scripts/art`: books, and iPads, Kindles and Mac minis in
+their real sizes. The letters on the spines need the PF Centro Pro fonts.
 
 ```bash
 python3 Scripts/make-icon.py
+python3 Scripts/art/textures.py build/textures
+blender -b --factory-startup -P Scripts/art/scene.py -- splash build/textures "$PWD/Biblioteca/Resources/SplashArt.jpg" 1520 520 256
+blender -b --factory-startup -P Scripts/art/scene.py -- shelf build/textures "$PWD/Biblioteca/Resources/ShelfArt.jpg" 4000 500 256
 ```
 
 ## Layout
@@ -173,7 +177,7 @@ python3 Scripts/make-icon.py
 | `Biblioteca/Views` | Sidebar, shelves, list, splash screen, settings, the TVD mark |
 | `Biblioteca/Resources` | Icon, splash art, logo, Info.plist |
 | `BibliotecaTests` | Swift Testing suites |
-| `Scripts` | Icon and artwork generator, tool bundling, signing and notarizing |
+| `Scripts` | Icon and shelf artwork, tool bundling, signing and notarizing |
 
 ## Licence
 

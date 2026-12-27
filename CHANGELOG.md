@@ -4,6 +4,14 @@
 
 - biblioteca is open source under the MIT License. The licence travels inside
   the app; the name and the icon are not covered by it.
+- A new shelf on the splash screen, the first page and Settings, made in
+  Blender: iPads, Kindles and Mac minis stand among the books, as books.
+- A scanned PDF keeps its table of contents after OCR. It used to be lost.
+- A HEIC or TIFF cover goes into an EPUB as a JPEG, which every reader shows.
+- An EPUB made from a PDF with a blank author or a nameless bookmark is valid.
+- PDF → DjVu draws poster-sized pages at a lower resolution, so that they do
+  not fill the memory.
+- The names of books that fail are kept private in the Mac's log.
 
 ## 0.4.0 — 2026-12-25
 
