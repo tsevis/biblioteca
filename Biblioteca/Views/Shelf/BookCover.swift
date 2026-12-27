@@ -48,7 +48,7 @@ final class CoverDeskBox {
     init(_ desk: CoverDesk) { self.desk = desk }
 }
 
-/// A plain cloth binding, in one of the colours of the app's icon.
+/// A plain cloth binding, in one of the colours of the books on the shelf of the splash screen.
 private struct ClothCover: View {
     let title: String
     let seed: String

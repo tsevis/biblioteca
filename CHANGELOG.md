@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2 — unreleased
+
+- A new icon, one of a family with Zetesis and AnaZetesis: a β with a book
+  leaning on it, on green.
+
 ## 0.4.1 — 2026-12-27
 
 - biblioteca is open source under the MIT License. The licence travels inside

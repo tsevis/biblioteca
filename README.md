@@ -1,6 +1,6 @@
 # biblioteca
 
-<img src="documents/icon.png" width="128" align="right" alt="biblioteca's icon: a shelf of coloured book spines on deep blue, the last volume leaning on the others.">
+<img src="documents/icon.png" width="128" align="right" alt="biblioteca's icon: a white letter β with a red book leaning on it, on green.">
 
 A native macOS app that converts books between **PDF, EPUB, MOBI, DjVu,
 FB2** and more. Everything it needs is inside the app: nothing to install. Drop books on the window, choose what they should become, and
@@ -159,13 +159,14 @@ test run never launches the app or opens a window.
 xcodebuild test -project Biblioteca.xcodeproj -scheme Biblioteca -destination 'platform=macOS' -derivedDataPath build/DerivedData
 ```
 
-The icon is drawn by `Scripts/make-icon.py` (Python 3 with Pillow). The shelf of the splash screen, and the longer one
-along the first page and Settings, are made in Blender by `Scripts/art`: books, and iPads, Kindles and Mac minis in
+The icon, the shelf of the splash screen, and the longer one along the first page and Settings are made in Blender by
+`Scripts/art` (Python 3 with Pillow draws the spines, and puts the icon on its tile): books, and iPads, Kindles and Mac minis in
 their real sizes. The letters on the spines need the PF Centro Pro fonts.
 
 ```bash
-python3 Scripts/make-icon.py
 python3 Scripts/art/textures.py build/textures
+blender -b --factory-startup -P Scripts/art/scene.py -- icon build/textures "$PWD/build/icon.png" 1648 1648 256
+python3 Scripts/make-icon.py build/icon.png
 blender -b --factory-startup -P Scripts/art/scene.py -- splash build/textures "$PWD/Biblioteca/Resources/SplashArt.jpg" 1520 520 256
 blender -b --factory-startup -P Scripts/art/scene.py -- shelf build/textures "$PWD/Biblioteca/Resources/ShelfArt.jpg" 4000 500 256
 ```

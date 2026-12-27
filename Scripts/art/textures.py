@@ -21,10 +21,12 @@ SANS = FONTS / "PF CENTRO SANS PRO/PFCentroSansPro-Bold.otf"
 SERIF = FONTS / "PF CENTRO SERIF PRO/PFCentroSerifPro-Bold.otf"
 TEXT = FONTS / "PF CENTRO SERIF PRO/PFCentroSerifPro-Regular.otf"
 
-# The colours of the application icon, and two quiet ones between them.
+# The colours of the bindings in the app, and two quiet ones between them.
 INK, CREAM, GILT = "#16213c", "#efe6d2", "#e3bd72"
 TERRACOTTA, MUSTARD, TEAL = "#c8553d", "#e0a526", "#1f7f74"
 BURGUNDY, COBALT, SAGE, CHARCOAL = "#7d2e46", "#466eaa", "#8fa58b", "#2b2b2e"
+
+ICON_RED = "#a8321c"  # deeper than on the shelf: the light of the icon is stronger
 
 PIXELS_PER_UNIT = 640  # one unit of the scene is 10 cm
 MARGIN = 0.08  # of a spine's height, clear at its head and foot
@@ -167,6 +169,20 @@ def reader(size: tuple[int, int]) -> Image.Image:
     return art.convert("RGB")
 
 
+def icon_spine() -> Image.Image:
+    """The book of the icon, with the bands and the label of the one in the icon of Zetesis."""
+    width, height = 397, 1779
+    art = Image.new("RGB", (width, height), ICON_RED)
+    draw = ImageDraw.Draw(art)
+    for top, bottom, color in ((0.05, 0.075, GILT), (0.086, 0.094, GILT), (0.236, 0.572, CREAM),
+                               (0.864, 0.872, GILT), (0.883, 0.908, GILT)):
+        draw.rectangle((0, height * top, width, height * bottom), fill=color)
+    for top in (0.3, 0.379, 0.457):
+        draw.rectangle((width * 0.3, height * top, width * 0.7, height * (top + 0.032)), fill=ICON_RED)
+    draw.circle((width / 2, height * 0.718), width * 0.19, fill=GILT)
+    return art
+
+
 def main() -> None:
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
@@ -175,6 +191,7 @@ def main() -> None:
     voyage(IPAD_SIZE).save(folder / "screen-voyage.png")
     library(IPAD_SIZE).save(folder / "screen-library.png")
     reader(KINDLE_SIZE).save(folder / "screen-reader.png")
+    icon_spine().save(folder / "icon.png")
 
 
 if __name__ == "__main__":

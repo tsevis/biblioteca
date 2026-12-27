@@ -1,10 +1,11 @@
 """biblioteca's shelf, made in Blender: paper books, and iPads, Kindles and Mac minis standing in as books.
 
     python3 Scripts/art/textures.py TEXTURES
-    blender -b --factory-startup -P Scripts/art/scene.py -- splash|shelf TEXTURES OUT.jpg WIDTH HEIGHT SAMPLES
+    blender -b --factory-startup -P Scripts/art/scene.py -- splash|shelf|icon TEXTURES OUT WIDTH HEIGHT SAMPLES
 
 One unit is 10 cm, and the devices have their real sizes. `splash` frames the middle bay for the splash
-screen; `shelf` frames a long stretch for the banner of the first page and of Settings.
+screen; `shelf` frames a long stretch for the banner of the first page and of Settings; `icon` is the β of the
+application icon, a PNG for Scripts/make-icon.py.
 """
 
 from __future__ import annotations
@@ -29,6 +30,8 @@ CORNER_STEPS = 14
 
 ALUMINIUM, GRAPHITE, BLACK, PORT = "#d3d5d8", "#5a5c61", "#0c0c0e", "#050506"
 WALL, PAGES = "#30507f", "#efe6d2"
+
+LETTER_FONT = "/Library/Fonts/ParachuteFonts/PF CENTRO SLAB PRO/PFCentroSlabPro-Black.otf"
 
 # width, height, thickness, corner radius
 IPAD = (1.785, 2.476, 0.056, 0.17)
@@ -97,7 +100,7 @@ def cloth_like(name: str) -> bpy.types.Material:
     """Plain cloth in the colour of a spine, for the boards of its book."""
     picture = image(name)
     width, height = picture.size
-    start = 4 * (width * (height // 2) + 3)
+    start = 4 * (width * (height // 3) + 3)  # a third of the way up: clear of the bands and of the label
     made = material(rough=0.75)
     channels = picture.pixels[start:start + 3]
     color = "#" + "".join(f"{round(c * 255):02x}" for c in channels)
@@ -411,6 +414,60 @@ def camera(place, target, width: float) -> None:
     bpy.context.scene.camera = made
 
 
+# MARK: The icon
+
+def letter(body: str, height: float) -> float:
+    """A letter standing on z = 0 and centred on x = 0; returns half its width."""
+    curve = bpy.data.curves.new("letter", "FONT")
+    curve.body, curve.font = body, bpy.data.fonts.load(LETTER_FONT)
+    curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution, curve.resolution_u = 3, 0.26, 0.035, 5, 32
+    made = bpy.data.objects.new("letter", curve)
+    bpy.context.scene.collection.objects.link(made)
+    curve.materials.append(material("#fbf3e6", rough=0.38, coat=0.25))
+    made.rotation_euler = (math.pi / 2, 0, 0)
+    bpy.context.view_layer.update()
+    scale = height / made.dimensions.y
+    made.scale = (scale, scale, 1)
+    bpy.context.view_layer.update()
+    corners = [made.matrix_world @ Vector(corner) for corner in made.bound_box]
+    left, right = min(c.x for c in corners), max(c.x for c in corners)
+    made.location.x -= (left + right) / 2
+    made.location.z -= min(c.z for c in corners)
+    return (right - left) / 2
+
+
+def icon() -> None:
+    """The β with a book leaning on it, over nothing but their shadow: Scripts/make-icon.py adds the tile.
+
+    The letter, the light and the camera are those of the icons of Zetesis and AnaZetesis.
+    """
+    half = letter("β", 3.05)
+    thing, width, _ = book("icon")
+    lean, touch = math.radians(15), 2.3  # how far up the letter the book rests
+    foot = half + touch * math.tan(lean) + 0.02
+    thing.rotation_euler = (0, -lean, 0)
+    thing.location = (foot + width / 2 * math.cos(lean), -0.2, width / 2 * math.sin(lean))
+    wall = box((-20, 20), (0.42, 0.5), (-20, 20), material(), edge=0)
+    wall.is_shadow_catcher = True
+    scene = bpy.context.scene
+    scene.render.film_transparent, scene.view_settings.exposure = True, 0.35
+    scene.view_settings.look = "AgX - Medium High Contrast"
+    scene.render.image_settings.file_format, scene.render.image_settings.color_mode = "PNG", "RGBA"
+    surround("#ffffff", 0.75)
+    middle = (foot + width * math.cos(lean) - half) / 2
+    light((-4.5, -6, 7), (0, 0, 1), 900, 2.2, (1, 0.96, 0.9))
+    light((6, -6, 2), (0, 0, 0.4), 160, 5, (0.9, 0.95, 1))
+    camera((middle + 0.9, -14, 3.0), (middle, 0, 1.5), 4.04)
+
+
+def surround(color: str, strength: float) -> None:
+    world = bpy.data.worlds.new("world")
+    bpy.context.scene.world = world
+    world.use_nodes = True
+    background = world.node_tree.nodes["Background"]
+    background.inputs[0].default_value, background.inputs[1].default_value = linear(color), strength
+
+
 def renderer() -> None:
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -430,13 +487,18 @@ def renderer() -> None:
 def main() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     renderer()
+    if VIEW == "icon":
+        icon()
+    else:
+        shelf()
+    bpy.context.scene.render.filepath = OUT
+    bpy.ops.render.render(write_still=True)
+
+
+def shelf() -> None:
     left, right = build()
     middle = (left + right) / 2
-    world = bpy.data.worlds.new("world")
-    bpy.context.scene.world = world
-    world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs[0].default_value = linear("#dfe6f2")
-    world.node_tree.nodes["Background"].inputs[1].default_value = 0.4
+    surround("#dfe6f2", 0.4)
     light((middle - 6, -7, 6), (middle, 0, 1.2), 1100, 4, (1, 0.93, 0.84))
     light((middle + 7, -8, 2.5), (middle, 0, 1.2), 380, 6, (0.82, 0.9, 1))
     # A warm strip under the upper board, on the wall and the tops of the books.
@@ -445,8 +507,6 @@ def main() -> None:
         camera((middle, -13, 1.75), (middle, 0, 1.36), right - left + 0.75)
     else:
         camera((middle, -24, 1.8), (middle, 0, 1.33), 24.6)
-    bpy.context.scene.render.filepath = OUT
-    bpy.ops.render.render(write_still=True)
 
 
 main()
