@@ -8,6 +8,19 @@ enum PageRasterizer {
     /// Grey level below which a pixel counts as ink in black-and-white output.
     private static let inkThreshold: UInt8 = 160
 
+    /// Largest page image made for DjVu: an A3 page at 600 dpi.
+    private static let maxDjVuPixels: CGFloat = 70_000_000
+    /// The lowest resolution DjVuLibre's encoders accept.
+    private static let lowestDPI = 25
+
+    /// The resolution to draw a page at for DjVu: `wanted`, or less for a page so
+    /// large that its image would fill the memory, as scans saved at one point per pixel are.
+    static func dpi(for page: PDFPage, wanted: Int) -> Int {
+        let size = page.bounds(for: .mediaBox).size
+        let largest = (maxDjVuPixels / max(size.width * size.height, 1)).squareRoot() * 72
+        return max(lowestDPI, Int(min(CGFloat(wanted), largest)))
+    }
+
     static func writePPM(of page: PDFPage, dpi: Int, to url: URL) throws {
         let context = try render(page, scale: CGFloat(dpi) / 72, space: CGColorSpaceCreateDeviceRGB(),
                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)

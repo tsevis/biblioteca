@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import UniformTypeIdentifiers
 
 /// Reads and writes an EPUB's title, authors and cover by editing its package
@@ -9,6 +10,11 @@ enum EPUBMetadata {
     private static let dublinCore = "http://purl.org/dc/elements/1.1/"
     private static let container = "META-INF/container.xml"
     private static let coverID = "biblioteca-cover"
+    /// The picture formats every EPUB reader must show; a cover in another becomes a JPEG.
+    private static let coreImageTypes: [UTType] = [.jpeg, .png, .gif, .svg, .webP]
+    private static let coverQuality = 0.9
+    /// Longest side of a converted cover, in pixels: larger than any reader's screen shows it.
+    private static let coverPixels = 2560
     /// Several authors are written as one `dc:creator` each and read back joined with this.
     static let authorSeparator = " & "
 
@@ -59,6 +65,22 @@ enum EPUBMetadata {
         let members = member.map { [literalPattern($0)] } ?? []
         try await ProcessRunner.run(unzip, arguments: ["-qo", epub.path] + members + ["-d", folder.path],
                                     reading: epub)
+    }
+
+    /// A JPEG of a picture such as the HEIC photos of an iPhone, turned upright.
+    private static func writeJPEG(of image: URL, to output: URL) throws {
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceCreateThumbnailWithTransform: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: coverPixels]
+        guard let source = CGImageSourceCreateWithURL(image as CFURL, nil),
+              let picture = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+              let destination = CGImageDestinationCreateWithURL(output as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
+        else { throw MetadataError.unreadableCover(image.lastPathComponent) }
+        CGImageDestinationAddImage(destination, picture,
+                                   [kCGImageDestinationLossyCompressionQuality: coverQuality] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else {
+            throw MetadataError.unreadableCover(image.lastPathComponent)
+        }
     }
 
     /// `unzip` reads member names as patterns, and a leading "-" as an option.
@@ -147,11 +169,16 @@ enum EPUBMetadata {
         /// EPUB 3 way (`cover-image`) and the EPUB 2 way (`<meta name="cover">`).
         func setCover(_ image: URL) throws {
             guard let manifest = element("manifest"), let metadata = element("metadata") else { return }
-            let ext = image.pathExtension.lowercased()
+            let isCore = UTType(filenameExtension: image.pathExtension).map(EPUBMetadata.coreImageTypes.contains) ?? false
+            let ext = isCore ? image.pathExtension.lowercased() : "jpg"
             let fileName = "\(EPUBMetadata.coverID).\(ext)"
             let destination = opf.deletingLastPathComponent().appendingPathComponent(fileName)
             try? FileManager.default.removeItem(at: destination)
-            try FileManager.default.copyItem(at: image, to: destination)
+            if isCore {
+                try FileManager.default.copyItem(at: image, to: destination)
+            } else {
+                try EPUBMetadata.writeJPEG(of: image, to: destination)
+            }
 
             for item in manifest.children?.compactMap({ $0 as? XMLElement }) ?? [] {
                 if item.attribute(forName: "id")?.stringValue == EPUBMetadata.coverID {
