@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.1 — unreleased
+## 0.4.1 — 2026-12-27
 
 - biblioteca is open source under the MIT License. The licence travels inside
   the app; the name and the icon are not covered by it.

@@ -6,11 +6,11 @@ A native macOS app that converts books between **PDF, EPUB, MOBI, DjVu,
 FB2** and more. Everything it needs is inside the app: nothing to install. Drop books on the window, choose what they should become, and
 press Convert.
 
-**Version 0.4.0.** SwiftUI. Free and open source under the [MIT License](LICENSE). See [CHANGELOG.md](CHANGELOG.md).
+**Version 0.4.1.** SwiftUI. Free and open source under the [MIT License](LICENSE). See [CHANGELOG.md](CHANGELOG.md).
 The interface is in English, Greek, Italian, German, French, Spanish, Portuguese,
 Dutch and Ukrainian: English at first, the others from Settings.
 
-**[Download biblioteca 0.4.0](https://github.com/tsevis/biblioteca/releases/latest)**, signed and notarized, for
+**[Download biblioteca 0.4.1](https://github.com/tsevis/biblioteca/releases/latest)**, signed and notarized, for
 Macs with Apple silicon and macOS 27.2 or later.
 
 ![Books on shelves with their covers facing out. One is chosen and open beside the shelves, with its route from PDF to EPUB.](documents/screenshot-shelves.png)
