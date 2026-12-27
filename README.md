@@ -18,7 +18,7 @@ Macs with Apple silicon and macOS 27.2 or later.
 <table>
   <tr>
     <td width="33%"><img src="documents/screenshot-converting.png" alt="A run of conversions: a green mark on the books that are done, an orange one on a picture-only book that failed, a ring on the one being converted, and the progress in the bar below."></td>
-    <td width="33%"><img src="documents/screenshot-first.png" alt="The empty Convert page: a shelf of old books along the top and a large area for dropping books."></td>
+    <td width="33%"><img src="documents/screenshot-first.png" alt="The empty Convert page: a shelf of books, iPads, e-readers and Mac minis along the top and a large area for dropping books."></td>
     <td width="33%"><img src="documents/screenshot-language.png" alt="The language page of Settings, in Greek, with the nine languages of the interface."></td>
   </tr>
 </table>
