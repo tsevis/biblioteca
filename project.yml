@@ -3,12 +3,15 @@ options:
   developmentLanguage: en
   bundleIdPrefix: com.tsevis
   deploymentTarget:
-    macOS: "15.0"
+    macOS: "27.0"
   createIntermediateGroups: true
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    MACOSX_DEPLOYMENT_TARGET: "27.0"
+    # The oldest macOS the bundled tools run on, which may be newer than Xcode's SDK.
+    # Scripts/bundle-tools.py stops the build when a tool needs a newer one.
+    MINIMUM_MACOS: "27.2"
     CODE_SIGN_IDENTITY: "-"
     CODE_SIGN_STYLE: Manual
 targets:
@@ -23,6 +26,7 @@ targets:
     info:
       path: Biblioteca/Resources/Info.plist
       properties:
+        LSMinimumSystemVersion: $(MINIMUM_MACOS)
         CFBundleDocumentTypes:
           - CFBundleTypeName: Book
             CFBundleTypeRole: Viewer
@@ -41,8 +45,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: biblioteca
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         INFOPLIST_KEY_NSHumanReadableCopyright: "© 2026 Charis Tsevis"
-        MARKETING_VERSION: "0.4.0"
-        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "0.4.1"
+        CURRENT_PROJECT_VERSION: "7"
         ENABLE_HARDENED_RUNTIME: NO
         ENABLE_APP_SANDBOX: NO
         # The bundling phase reads the tools from Homebrew, outside the project.

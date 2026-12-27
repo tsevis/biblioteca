@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 — unreleased
 
 - biblioteca is open source under the MIT License. The licence travels inside
   the app; the name and the icon are not covered by it.
@@ -11,6 +11,11 @@
 - An EPUB made from a PDF with a blank author or a nameless bookmark is valid.
 - PDF → DjVu draws poster-sized pages at a lower resolution, so that they do
   not fill the memory.
+- Settings → Licences lists every tool and library inside the app, with its
+  version, its licence and a link to its source code.
+- The app says that it needs macOS 27.2, as its tools do. It used to open on
+  older versions, where conversions could then fail.
+- MuPDF 1.28.7, libarchive 3.8.12 and libjpeg-turbo 3.2.2.
 - The names of books that fail are kept private in the Mac's log.
 
 ## 0.4.0 — 2026-12-25

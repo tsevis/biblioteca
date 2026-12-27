@@ -4559,6 +4559,58 @@
         }
       }
     },
+    "Licences": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lizenzen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Άδειες"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licencias"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licences"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licenze"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licenties"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licenças"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ліцензії"
+          }
+        }
+      }
+    },
     "List": {
       "localizations": {
         "de": {
@@ -5963,6 +6015,58 @@
         }
       }
     },
+    "Read Licence": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lizenz lesen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ανάγνωση άδειας"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer la licencia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire la licence"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leggi la licenza"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licentie lezen"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ler a licença"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Читати ліцензію"
+          }
+        }
+      }
+    },
     "Read the text of scanned PDF and DjVu pages with %@, so they can be searched and become EPUB": {
       "localizations": {
         "de": {
@@ -7357,6 +7461,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пропущено"
+          }
+        }
+      }
+    },
+    "Source Code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellcode"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πηγαίος κώδικας"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código fuente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code source"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codice sorgente"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Broncode"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código-fonte"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вихідний код"
           }
         }
       }
@@ -8773,6 +8929,58 @@
     },
     "biblioteca": {
       "shouldTranslate": false
+    },
+    "biblioteca is free and open source. The tools inside it are the work of others, under their own licences, and the source code of each is one click away.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "biblioteca ist frei und quelloffen. Die Werkzeuge darin sind das Werk anderer, mit eigenen Lizenzen, und der Quellcode von jedem ist einen Klick entfernt."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το biblioteca είναι ελεύθερο και ανοιχτού κώδικα. Τα εργαλεία μέσα του είναι έργο άλλων, με τις δικές τους άδειες, και ο πηγαίος κώδικας του καθενός είναι ένα κλικ μακριά."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "biblioteca es libre y de código abierto. Las herramientas que contiene son obra de otros, con sus propias licencias, y el código fuente de cada una está a un clic."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "biblioteca est libre et open source. Les outils qu’il contient sont l’œuvre d’autres personnes, sous leurs propres licences, et le code source de chacun est à un clic."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "biblioteca è libero e open source. Gli strumenti al suo interno sono opera di altri, con le proprie licenze, e il codice sorgente di ciascuno è a un clic."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "biblioteca is vrij en open source. De hulpmiddelen erin zijn het werk van anderen, onder hun eigen licenties, en de broncode van elk is één klik verwijderd."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O biblioteca é livre e de código aberto. As ferramentas que contém são obra de outros, com as suas próprias licenças, e o código-fonte de cada uma está a um clique."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "biblioteca — вільна програма з відкритим кодом. Інструменти в ній створили інші, під власними ліцензіями, і вихідний код кожного — за один клік."
+          }
+        }
+      }
     },
     "cover": {
       "localizations": {
